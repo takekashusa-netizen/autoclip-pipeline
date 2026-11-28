@@ -49,6 +49,12 @@ def claim():
 
 def once():
     missing = load_env()
+    if os.environ.get("TAKEKASH_TOKEN"):                  # Clip Crew sync needs only the key, not storage
+        try:                                                  # Clip Crew review queue <-> Command Center (never blocks jobs)
+            from worker import crew_sync
+            crew_sync.once()
+        except Exception as e:                                # noqa: BLE001
+            print(f"[mac-worker] crew sync skipped: {e}")
     if missing:
         print(f"[mac-worker] not set up: add {', '.join(missing)} to {ENV_FILE}")
         return 2
