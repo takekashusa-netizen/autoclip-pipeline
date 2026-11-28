@@ -55,3 +55,4 @@ character art/voice files. Commit trailer: Co-Authored-By + Claude-Session lines
 - 15:29 Mac connected: worker installed, key saved, crew sync verified; Copy Mac key fix pushed.
 - 15:38 Check-in 1: no item doable unblocked. #1 needs owner approval to fetch the live site; #6/#7 wait on the owner's first crew job (test1); Chrome extension offline (can't see the Backblaze/Universe tabs).
 - 16:15 Check-in 2: Mac key expiry warning (Mac log + Clip Crew tab, under 5 days); items 1/6/7 still waiting on the owner.
+- 16:45 Check-in 3: crew.py now prints live progress (transcribing, signals, picks, Judge scores) to the terminal; stdout stays JSON.

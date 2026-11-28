@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import sys
 import threading
 import time
 
@@ -23,6 +24,8 @@ class Board:
             {"job": job, "status": "new", "created": time.time(), "log": [], "clips": []}
 
     def log(self, agent, msg, **extra):
+        if os.environ.get("CREW_QUIET") != "1":               # live progress in the terminal (stdout stays JSON)
+            print(f"[{time.strftime('%H:%M:%S')}] {agent}: {msg}", file=sys.stderr, flush=True)
         with _LOCK:
             self.data["log"].append({"t": round(time.time(), 2), "agent": agent, "msg": msg, **extra})
         return self

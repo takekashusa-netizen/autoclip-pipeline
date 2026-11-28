@@ -185,6 +185,7 @@ def plan(source, job, words=None, n=None, platform="shorts", workers=4, title=""
     info = probe(source); dur = info["duration"]
     b.log("orchestrator", f"source {dur / 60:.1f} min, {info['width']}x{info['height']}")
     if words is None:
+        b.log("orchestrator", "transcribing (first run on a long video takes a while; cached after)")
         words = load_words(source)
         b.log("orchestrator", f"context: {len(words)} timestamped words" if words else
               "MISSING_CONTEXT: no transcript (.words.json, SRT or faster-whisper) - using audio peaks only")
