@@ -4,9 +4,12 @@ mcp_server.py
 
 A minimal MCP (Model Context Protocol) server exposing this pipeline as
 tools any MCP client — Claude Desktop, Cursor, etc. — can call directly by
-name, same idea as OpusClip's MCP integration: "clip this YouTube link and
-give me the top 5 highlights" from a chat window, no CLI/curl/web-UI
-needed.
+name: "clip this YouTube link and give me the top 5 highlights" from a chat
+window, no CLI/curl/web-UI needed.
+
+Clip Crew tools (crew_*) drive the role-based agents in agents/: the model
+plans and batches the cuts, the owner keeps final creative approval — nothing
+renders until crew_approve, nothing posts publicly until crew_post live=true.
 
 No external SDK dependency — implements the JSON-RPC 2.0 / stdio transport
 directly, since the official `mcp` package isn't guaranteed to be
@@ -359,7 +362,89 @@ def tool_summarize_video(args):
     }
 
 
+def _crew(*args, timeout_sec=3600):
+    r = _run([sys.executable, os.path.join(ROOT, "crew.py"), *args], timeout_sec=timeout_sec)
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return {"error": (r.stderr or r.stdout).strip()[-1500:] or f"crew.py exited {r.returncode}"}
+
+
+def tool_crew_plan(args):
+    cmd = ["plan", args["video"], "--job", args["job"]]
+    for k, flag in (("clips", "--clips"), ("words", "--words"), ("platform", "--platform"),
+                    ("framing", "--framing"), ("title", "--title")):
+        if args.get(k) not in (None, ""):
+            cmd += [flag, str(args[k])]
+    return _crew(*cmd)
+
+
+def tool_crew_status(args):
+    return _crew("status", args["job"], timeout_sec=30)
+
+
+def tool_crew_approve(args):
+    cmd = ["approve", args["job"]]
+    if args.get("only"):
+        cmd += ["--only", ",".join(args["only"]) if isinstance(args["only"], list) else str(args["only"])]
+    if args.get("include_held"):
+        cmd.append("--include-held")
+    return _crew(*cmd, timeout_sec=60)
+
+
+def tool_crew_render(args):
+    return _crew("render", args["job"])
+
+
+def tool_crew_post(args):
+    cmd = ["post", args["job"]] + (["--live"] if args.get("live") else [])
+    return _crew(*cmd, timeout_sec=300)
+
+
+def tool_crew_report(args):
+    return _crew("report", args["job"], *(["--metrics", args["metrics"]] if args.get("metrics") else []), timeout_sec=120)
+
+
+_JOB = {"type": "object", "properties": {"job": {"type": "string", "description": "Crew job id"}}, "required": ["job"]}
+
 TOOLS = {
+    "crew_plan": {
+        "description": "Clip Crew: plan short clips from a long local video. Scout reads trends, the lead agent picks "
+                       "how many clips and the exact windows from the timestamped transcript + audio/scene signals, "
+                       "Clipper workers cut 9:16 drafts with captions and a storyboard, the Judge scores hook/first 3 s/"
+                       "pacing/compliance with a bounded fix loop. Nothing renders yet: returns the review queue.",
+        "inputSchema": {"type": "object", "properties": {
+            "video": {"type": "string", "description": "Absolute path to the source video"},
+            "job": {"type": "string"}, "clips": {"type": "integer", "description": "Override the clip count"},
+            "words": {"type": "string", "description": "Path to a word-timestamp JSON [{start,end,word}]"},
+            "platform": {"type": "string", "enum": ["shorts", "tiktok", "instagram"]},
+            "framing": {"type": "string", "enum": ["auto", "center", "speaker"]},
+            "title": {"type": "string", "description": "Source title (helps the Scout)"}},
+            "required": ["video", "job"]},
+        "fn": tool_crew_plan,
+    },
+    "crew_status": {"description": "Clip Crew: board for a job — each clip's score, decision, failure codes, "
+                                   "storyboard path, and the agent log.", "inputSchema": _JOB, "fn": tool_crew_status},
+    "crew_approve": {
+        "description": "Clip Crew: OWNER APPROVAL. Only call when the owner has said which clips to approve in this "
+                       "conversation. Approves the queued clips, or exactly the ids in `only`.",
+        "inputSchema": {"type": "object", "properties": {"job": {"type": "string"},
+                        "only": {"type": "array", "items": {"type": "string"}},
+                        "include_held": {"type": "boolean"}}, "required": ["job"]},
+        "fn": tool_crew_approve,
+    },
+    "crew_render": {"description": "Clip Crew: render approved clips (tightened cut, safe-zone captions, bleeps, "
+                                   "Made by TakeKash mark, thumbnail). Refuses anything not approved or edited after approval.",
+                    "inputSchema": _JOB, "fn": tool_crew_render},
+    "crew_post": {"description": "Clip Crew: SEO packs + scheduling for rendered clips. Dry run unless live=true; "
+                                 "only set live when the owner asked to publish.",
+                  "inputSchema": {"type": "object", "properties": {"job": {"type": "string"}, "live": {"type": "boolean"}},
+                                  "required": ["job"]}, "fn": tool_crew_post},
+    "crew_report": {"description": "Clip Crew: Accountant — join posts to real metrics, update the learning file the "
+                                   "Scout/Judge/lead use next run.",
+                    "inputSchema": {"type": "object", "properties": {"job": {"type": "string"},
+                                    "metrics": {"type": "string", "description": "Optional metrics JSON path {title: {views, hold_3s, avg_pct_viewed, shares}}"}},
+                                    "required": ["job"]}, "fn": tool_crew_report},
     "submit_clip_job": {
         "description": "Downloads a video/livestream from a URL (YouTube, Twitch, etc.) and clips it into short highlight videos. Runs in the background — use get_job_status to check progress.",
         "inputSchema": {

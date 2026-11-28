@@ -45,3 +45,7 @@ motion_work/
 *.bak
 *.bak[0-9]
 *.bak-*
+
+# Clip Crew learning + owner labels (per-machine data)
+data/crew_learning.json
+data/crew_labels.jsonl
