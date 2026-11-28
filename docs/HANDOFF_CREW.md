@@ -56,3 +56,12 @@ character art/voice files. Commit trailer: Co-Authored-By + Claude-Session lines
 - 15:38 Check-in 1: no item doable unblocked. #1 needs owner approval to fetch the live site; #6/#7 wait on the owner's first crew job (test1); Chrome extension offline (can't see the Backblaze/Universe tabs).
 - 16:15 Check-in 2: Mac key expiry warning (Mac log + Clip Crew tab, under 5 days); items 1/6/7 still waiting on the owner.
 - 16:45 Check-in 3: crew.py now prints live progress (transcribing, signals, picks, Judge scores) to the terminal; stdout stays JSON.
+- 17:05 Wrap-up: engine 60/60 + all site test files green; GitHub Actions green. Block closed.
+
+## Open after this block (next session starts here)
+1. Owner: run the first crew job (`crew.py plan <video> --job test1`), approve in the Clip Crew tab.
+2. Then: tune CREW_TARGET_S / gate from test1, turn on CUSTOMER_ENGINE=crew (repo variable), then update the
+   "Only real moments" card wording.
+3. Owner: Backblaze verify + password -> bucket/key, repo variables + Netlify BUCKET_* values, 2 secret pastes.
+4. Owner: Universe sign-in -> DNS + transfer code. Chrome extension must be connected.
+5. Live-site check of /api/crew-sync + Copy Mac key fix (needs owner approval to fetch).
