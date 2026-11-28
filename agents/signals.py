@@ -13,11 +13,12 @@ from studio.common import read_audio_mono, rms_envelope
 HOP = 0.25
 SPIKE = 1.8
 PAUSE = 0.6
+SR = 4000
 
 
 def energy(source):
     import numpy as np
-    env = rms_envelope(read_audio_mono(source, 16000), 16000, HOP)
+    env = rms_envelope(read_audio_mono(source, SR), SR, HOP)       # 4 kHz: a 3 h VOD stays ~170 MB in memory
     med = float(np.median(env)) + 1e-9 if len(env) else 1.0
     spikes, i = [], 0
     while i < len(env):
@@ -32,6 +33,20 @@ def energy(source):
     return {"env": env, "median": med, "spikes": spikes}
 
 
+def loudness(en, sents):
+    """per-sentence loudness bonus (tighten's rule: >1.6x median +2, >1.2x +1) from the one shared envelope,
+    so a long VOD's audio is decoded once"""
+    env, med = en.get("env"), en.get("median", 1.0)
+    if env is None or not len(env):
+        return [None] * len(sents)
+    out = []
+    for s in sents:
+        seg = env[int(s["start"] / HOP): max(int(s["start"] / HOP) + 1, int(s["end"] / HOP))]
+        r = float(seg.mean()) / med if len(seg) else 1.0
+        out.append(2 if r > 1.6 else 1 if r > 1.2 else 0)
+    return out
+
+
 def pauses(words):
     return [{"t": round(a["end"], 3), "len": round(b["start"] - a["end"], 2)}
             for a, b in zip(words, words[1:]) if b["start"] - a["end"] >= PAUSE]
@@ -41,10 +56,12 @@ def scenes_from_log(log):
     return [round(float(m), 2) for m in re.findall(r"pts_time:([\d.]+)", log)]
 
 
-def scenes(source, thresh=0.35):
+def scenes(source, thresh=0.35, duration=None):
+    """long sources (> 30 min) decode keyframes only: minutes instead of hours on a 3 h VOD"""
     import subprocess
+    fast = ["-skip_frame", "nokey"] if (duration or 0) > 1800 else []
     try:
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", source, "-an", "-vf",
+        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats"] + fast + ["-i", source, "-an", "-vf",
                             f"fps=2,scale=320:-2,select='gt(scene,{thresh})',showinfo", "-f", "null", "-"],
                            capture_output=True, text=True, timeout=1800, stdin=subprocess.DEVNULL)
         return scenes_from_log(r.stderr)

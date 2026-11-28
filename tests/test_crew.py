@@ -154,3 +154,29 @@ def test_mcp_lists_crew_tools():
     names = {t["name"] for t in json.loads(r.stdout)["result"]["tools"]}
     assert {"crew_plan", "crew_status", "crew_approve", "crew_render", "crew_post", "crew_report"} <= names
     assert "opus" not in open(os.path.join(ROOT, "mcp_server.py")).read().lower()
+
+
+def test_customer_pick_order():
+    from worker.actions_customer_job import pick_for_customer
+    cl = [{"id": "a", "status": "rejected", "judge": {"score": 90}}, {"id": "b", "status": "held", "judge": {"score": 62}},
+          {"id": "c", "status": "queued", "judge": {"score": 75}}, {"id": "d", "status": "error"},
+          {"id": "e", "status": "queued", "judge": {"score": 95}}]
+    assert pick_for_customer(cl, 3) == ["e", "c", "b"] and pick_for_customer(cl, 9) == ["e", "c", "b", "a"]
+
+
+@pytest.mark.budget(300)
+def test_customer_engine_crew(src, sandbox):
+    import shutil
+    import types
+    from worker.actions_customer_job import crew_clips
+    proj = sandbox / "projects"
+
+    def fetch(job, url):
+        d = proj / job / "raw"; d.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, d / "source.mp4")
+        (d / "source.words.json").write_text(json.dumps(words_for(LINES)))
+        return True, "ok"
+    M = types.SimpleNamespace(PROJECTS=str(proj), _fetch_url=fetch)
+    steps = []
+    files = crew_clips(M, "cust_x", "https://example.com/v", 1, lambda s, d="": steps.append(s))
+    assert len(files) == 1 and probe(files[0])["height"] == 1920 and steps[:2] == ["downloaded", "planned"]

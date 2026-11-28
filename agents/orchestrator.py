@@ -189,7 +189,7 @@ def plan(source, job, words=None, n=None, platform="shorts", workers=4, title=""
         b.log("orchestrator", f"context: {len(words)} timestamped words" if words else
               "MISSING_CONTEXT: no transcript (.words.json, SRT or faster-whisper) - using audio peaks only")
     en = signals.energy(source) if info["has_audio"] else {"spikes": []}
-    cuts = signals.scenes(source)
+    cuts = signals.scenes(source, duration=dur)
     ps = signals.pauses(words or [])
     b.log("signals", f"{len(en['spikes'])} energy spikes, {len(ps)} pauses, {len(cuts)} shot changes")
     brief_ = scout.brief(words or [], title)
@@ -198,7 +198,7 @@ def plan(source, job, words=None, n=None, platform="shorts", workers=4, title=""
     cap = min(12, max(1, math.ceil(dur / 180)))
     sents = tighten.sentences(words) if words else []
     if words:
-        loud = tighten._loudness(source, sents) if info["has_audio"] else [None] * len(sents)
+        loud = signals.loudness(en, sents)
         boost = {w.lower() for w in brief_["boost_words"]} | {k for g in brief_["games"] for k in scout._keys(g["game"])}
         scores = []
         for s, ld in zip(sents, loud):

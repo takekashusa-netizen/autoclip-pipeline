@@ -172,15 +172,23 @@ def run_ticket(body):
         from web import main as M
         name = f"cust_{jid}"
         progress(cbk, jid, "started", f"run {os.environ.get('GITHUB_RUN_ID', '?')}")
-        try:
-            M._background_clip_run_from_url(name, url, os.environ.get("CUSTOMER_FORMAT", "short-tiktok-raw"),
-                                            int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, False, "gaming")
-            if os.path.exists(os.path.join(M.PROJECTS, name, "raw", "source.mp4")):
-                progress(cbk, jid, "downloaded")
-            files = M._clip_outputs(name)
-        except Exception as e:
-            log(f"pipeline crashed: {type(e).__name__}")
-            files = []
+        files = []
+        if os.environ.get("CUSTOMER_ENGINE", "classic") == "crew":
+            try:
+                files = crew_clips(M, name, url, clips, lambda step, d="": progress(cbk, jid, step, d))
+            except Exception as e:
+                log(f"crew engine fell back to classic: {type(e).__name__}")
+                files = []
+        if not files:
+            try:
+                M._background_clip_run_from_url(name, url, os.environ.get("CUSTOMER_FORMAT", "short-tiktok-raw"),
+                                                int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, False, "gaming")
+                if os.path.exists(os.path.join(M.PROJECTS, name, "raw", "source.mp4")):
+                    progress(cbk, jid, "downloaded")
+                files = M._clip_outputs(name)
+            except Exception as e:
+                log(f"pipeline crashed: {type(e).__name__}")
+                files = []
         delivered = len(files)
         progress(cbk, jid, "clipped" if files else "note", f"{delivered} clip(s)" if files else "pipeline produced no clips")
         if files:
@@ -205,6 +213,33 @@ def run_ticket(body):
         payload["download"] = s3.generate_presigned_url("get_object", Params={"Bucket": os.environ["BUCKET_NAME"], "Key": key},
                                                         ExpiresIn=DOWNLOAD_TTL)
     return post_callback(cbk, payload)
+
+
+def pick_for_customer(clips, want):
+    """Customer jobs have no owner gate: the customer approves by receiving them. Best first: the Judge's review
+    queue, then held, then rejected (their own content; profanity is bleeped at render), never worker errors."""
+    rank = {"queued": 0, "held": 1, "rejected": 2}
+    ok = [c for c in clips if c.get("status") in rank]
+    ok.sort(key=lambda c: (rank[c["status"]], -((c.get("judge") or {}).get("score") or 0)))
+    return [c["id"] for c in ok[:want]]
+
+
+def crew_clips(M, name, url, want, step):
+    """CUSTOMER_ENGINE=crew: download -> Clip Crew plan (lead + Judge with its fix loop) -> auto-approve the best
+    `want` clips -> render. Returns the final files, or [] so the classic engine takes over."""
+    from agents import orchestrator
+    ok, _ = M._fetch_url(name, url)
+    src = os.path.join(M.PROJECTS, name, "raw", "source.mp4")
+    if not ok or not os.path.exists(src):
+        return []
+    step("downloaded")
+    data = orchestrator.plan(src, name, n=want, framing="auto")
+    ids = pick_for_customer(data["clips"], want)
+    if not ids:
+        return []
+    orchestrator.approve(name, only=ids)
+    step("planned", f"{len(ids)} clip(s) picked by the crew")
+    return orchestrator.render(name)["rendered"]
 
 
 def progress(cbk_b64, jid, step, detail=""):

@@ -66,9 +66,9 @@ jobs:
         if: steps.poll.outputs.count != '0'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          BUCKET_ENDPOINT: https://t3.storageapi.dev
-          BUCKET_NAME: clip-downloads-x86xwmczwz
-          BUCKET_REGION: auto
+          BUCKET_ENDPOINT: ${{ vars.BUCKET_ENDPOINT || 'https://t3.storageapi.dev' }}
+          BUCKET_NAME: ${{ vars.BUCKET_NAME || 'clip-downloads-x86xwmczwz' }}
+          BUCKET_REGION: ${{ vars.BUCKET_REGION || 'auto' }}
           BUCKET_ACCESS_KEY_ID: ${{ secrets.BUCKET_ACCESS_KEY_ID }}
           BUCKET_SECRET_ACCESS_KEY: ${{ secrets.BUCKET_SECRET_ACCESS_KEY }}
           SITE_PUBKEY_URL: https://takekash.netlify.app/api/pubkey
@@ -76,4 +76,5 @@ jobs:
           PIPELINE_WHISPER_MODEL: small
           CUSTOMER_FORMAT: short-tiktok-raw
           CUSTOMER_CLIP_LENGTH: "45"
+          CUSTOMER_ENGINE: ${{ vars.CUSTOMER_ENGINE || 'classic' }}
         run: python worker/actions_customer_job.py
