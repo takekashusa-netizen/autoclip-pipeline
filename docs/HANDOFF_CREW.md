@@ -1,0 +1,37 @@
+# Handoff — Clip Crew + Command Center (2026-11-28, 2-hour unattended block 15:00–17:00 CT)
+
+Read this first in every check-in. Log each finished item under "Done this block" and in
+/home/claude/decisions-ledger.md. Never stall: if an item is blocked, write the blocker here and take the next one.
+
+## State (verified 15:10 CT)
+- autoclip-pipeline: `agents/` (Scout, Orchestrator, Clipper, Judge, Poster, Accountant), `crew.py`, MCP crew_* tools,
+  `worker/crew_sync.py` (runs inside the Mac worker every 5 min). Full suite green locally (57) + GitHub Actions.
+- takekash-site: `/api/crew-sync` + Command Center "Clip Crew" tab (storyboards, scores, approve, optional live post).
+  Site tests green (crew-sync 10/10). Pushed to main; Netlify deploys from main.
+- System table storage link now points to Backblaze B2 (Railway link removed).
+
+## Queue (in order)
+1. Confirm the Netlify deploy: GET https://takekash.netlify.app/api/crew-sync must return 401 JSON (not 404).
+   If 404: check Netlify deploy status / function bundle errors, fix, push.
+2. Customer engine option: `CUSTOMER_ENGINE=crew` makes worker/actions_customer_job.py pick windows with the
+   Clip Crew (lead + Judge, no owner gate: customer jobs are auto-approved at score >= CREW_QUEUE, else the best
+   rule pick so the customer always gets their clip count). Default stays the current engine. Tests required.
+3. Accountant numbers: `crew.py report --refresh` runs fetch_youtube_stats.py first when YOUTUBE creds exist;
+   document the metrics JSON format for any export (views, hold_3s, avg_pct_viewed, shares).
+4. Speed for long VODs: cache the source transcript once per job (`projects/<job>/crew/source.words.json`) so
+   re-plans don't re-transcribe; skip scene detection above 3 h (or sample at 1 fps).
+5. Re-run both test suites, push, update this file + ledger, send the owner a short status.
+
+## Blocked on the owner (do not work around)
+- Backblaze: verify email + set password (tab open in Chrome) → then create bucket/key, swap Netlify BUCKET_* values,
+  owner pastes the 2 secret keys.
+- Universe sign-in (tab open) → DNS A 75.2.60.5 + www CNAME takekash.netlify.app, transfer code.
+- Mac: `git pull` in autoclip-pipeline so the Mac worker starts syncing Clip Crew jobs.
+- Approval-needing actions (web fetches of new hosts, sends, purchases) wait for the owner.
+
+## Rules
+Never name rival clipping tools. No dollar targets in docs. Don't type secrets into sites. Don't commit renders/
+character art/voice files. Commit trailer: Co-Authored-By + Claude-Session lines. Push: git -c push.negotiate=true push.
+
+## Done this block
+- 15:10 Clip Crew sync (Mac ↔ Command Center) shipped and tested; Railway link removed.
