@@ -10,6 +10,13 @@ Read this first in every check-in. Log each finished item under "Done this block
   Site tests green (crew-sync 10/10). Pushed to main; Netlify deploys from main.
 - System table storage link now points to Backblaze B2 (Railway link removed).
 
+## Mac (verified 15:29 CT with the owner)
+- Pulled to latest; launchd worker installed (every 5 min, log ~/.takekash/macworker.log).
+- TAKEKASH_TOKEN saved in ~/.takekash/engine.env (expires in 30 days; renew via Command Center -> Copy Mac key).
+- `python3 worker/crew_sync.py once` -> pushed 0, applied 0: Mac <-> Command Center link works.
+- The owner is running the first real plan: `crew.py plan <newest projects/*/raw/*.mp4> --job test1`.
+- Fixed: "Copy Mac key" falsely said Copied when the browser blocked it; now waits and falls back to a select box.
+
 ## Queue (in order)
 1. [BLOCKED: fetching the live site needs owner approval in this session] Confirm the Netlify deploy: GET https://takekash.netlify.app/api/crew-sync must return 401 JSON (not 404).
    If 404: check Netlify deploy status / function bundle errors, fix, push.
@@ -20,7 +27,8 @@ Read this first in every check-in. Log each finished item under "Done this block
    document the metrics JSON format for any export (views, hold_3s, avg_pct_viewed, shares).
 4. [DONE 15:45] Speed for long VODs (transcript was already cached as source.words.json; audio decoded once at 4 kHz; keyframe-only scene scan > 30 min): cache the source transcript once per job (`projects/<job>/crew/source.words.json`) so
    re-plans don't re-transcribe; skip scene detection above 3 h (or sample at 1 fps).
-6. Turn on CUSTOMER_ENGINE=crew (repo variable) only after one real customer-length run on the Mac looks right.
+6. When test1 is in the Clip Crew tab: review the scores/storyboards against the source with the owner; tune
+   CREW_TARGET_S / gate if clips are too long or too few. Then turn on CUSTOMER_ENGINE=crew (repo variable) only after one real customer-length run on the Mac looks right.
 7. Clip Crew page section on takekash.com explaining how clips are picked (plain, one short block; no competitor names).
 5. Re-run both test suites, push, update this file + ledger, send the owner a short status.
 
@@ -28,7 +36,6 @@ Read this first in every check-in. Log each finished item under "Done this block
 - Backblaze: verify email + set password (tab open in Chrome) → then create bucket/key, swap Netlify BUCKET_* values,
   owner pastes the 2 secret keys.
 - Universe sign-in (tab open) → DNS A 75.2.60.5 + www CNAME takekash.netlify.app, transfer code.
-- Mac: `git pull` in autoclip-pipeline so the Mac worker starts syncing Clip Crew jobs.
 - GitHub repo variables BUCKET_ENDPOINT/BUCKET_NAME/BUCKET_REGION: set to the Backblaze values once the bucket exists
   (the customer-job workflow now reads them; no code change needed).
 - Approval-needing actions (web fetches of new hosts, sends, purchases) wait for the owner.
@@ -43,3 +50,4 @@ character art/voice files. Commit trailer: Co-Authored-By + Claude-Session lines
 - 15:40 `crew.py report --refresh` + metrics JSON format documented.
 - 15:45 Long-VOD speed: audio decoded once at 4 kHz, keyframe scene scan; workflow storage values now repo variables.
 - Suite: 59 passed locally.
+- 15:29 Mac connected: worker installed, key saved, crew sync verified; Copy Mac key fix pushed.
