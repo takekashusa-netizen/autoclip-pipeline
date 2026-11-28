@@ -42,3 +42,9 @@ def test_mac_worker_runs_crew_sync_without_storage_keys(monkeypatch, tmp_path):
     ran = []
     monkeypatch.setattr(crew_sync, "once", lambda: ran.append(1) or 0)
     assert mac_customer_job.once() == 2 and ran == [1]
+
+
+def test_key_expiry_is_read_from_the_signed_key():
+    import base64
+    body = base64.urlsafe_b64encode(json.dumps({"e": "o@x.com", "x": 1800000000000}).encode()).decode().rstrip("=")
+    assert crew_sync.key_expires(body + ".sig") == 1800000000000 and crew_sync.key_expires("junk") is None

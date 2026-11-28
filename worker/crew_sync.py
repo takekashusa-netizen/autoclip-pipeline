@@ -24,6 +24,15 @@ SITE = os.environ.get("TAKEKASH_SITE", "https://takekash.netlify.app")
 STATE = os.path.join(os.path.expanduser("~"), ".takekash", "crew_sync.json")
 
 
+def key_expires(token):
+    """ms epoch the Command Center key stops working (its signed body carries it), or None"""
+    try:
+        body = token.split(".")[0]
+        return int(json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["x"])
+    except Exception:
+        return None
+
+
 def _api(body, token, site=SITE):
     req = urllib.request.Request(f"{site}/api/crew-sync", data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json",
@@ -105,7 +114,10 @@ def once():
     if not token:
         print(f"[crew-sync] not set up: add TAKEKASH_TOKEN to {ENV_FILE}"); return 2
     try:
-        decisions = _api({"action": "pull"}, token).get("decisions", [])
+        exp = key_expires(token)
+        if exp and exp / 1000 - __import__("time").time() < 5 * 86400:
+            print("[crew-sync] Mac key expires within 5 days: Command Center -> Copy Mac key, then re-save it")
+        decisions = _api({"action": "pull", "keyExpires": exp}, token).get("decisions", [])
         for d in decisions:
             res = apply(d)
             _api({"action": "applied", "job": d["job"], "result": res}, token)
