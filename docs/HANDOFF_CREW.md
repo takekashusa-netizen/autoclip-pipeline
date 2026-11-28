@@ -29,7 +29,9 @@ Read this first in every check-in. Log each finished item under "Done this block
    re-plans don't re-transcribe; skip scene detection above 3 h (or sample at 1 fps).
 6. When test1 is in the Clip Crew tab: review the scores/storyboards against the source with the owner; tune
    CREW_TARGET_S / gate if clips are too long or too few. Then turn on CUSTOMER_ENGINE=crew (repo variable) only after one real customer-length run on the Mac looks right.
-7. Clip Crew page section on takekash.com explaining how clips are picked (plain, one short block; no competitor names).
+7. [WAITS ON 6] Site wording on how clips are picked: only after CUSTOMER_ENGINE=crew is on (customers get the
+   classic engine today, so claims like 'starts on the strongest line' would not be true yet). Edit the existing
+   'Only real moments' card; no new section (owner: don't overdo it / no repetition). Was: Clip Crew page section on takekash.com explaining how clips are picked (plain, one short block; no competitor names).
 5. Re-run both test suites, push, update this file + ledger, send the owner a short status.
 
 ## Blocked on the owner (do not work around)
@@ -51,3 +53,4 @@ character art/voice files. Commit trailer: Co-Authored-By + Claude-Session lines
 - 15:45 Long-VOD speed: audio decoded once at 4 kHz, keyframe scene scan; workflow storage values now repo variables.
 - Suite: 59 passed locally.
 - 15:29 Mac connected: worker installed, key saved, crew sync verified; Copy Mac key fix pushed.
+- 15:38 Check-in 1: no item doable unblocked. #1 needs owner approval to fetch the live site; #6/#7 wait on the owner's first crew job (test1); Chrome extension offline (can't see the Backblaze/Universe tabs).
