@@ -1,0 +1,50 @@
+{
+  "name": "TakeKash launch: problem -> solution",
+  "media_base": "https://takekash.netlify.app/media/ads/",
+  "ads": [
+    {
+      "id": "takekash-launch",
+      "file": "takekash-launch.mp4",
+      "aspect": "9:16",
+      "problem": "Streamers and podcasters go live for hours and post almost nothing: the best moments die in the VOD.",
+      "solution": "TakeKash cuts long videos into short, high-impact vertical clips with captions. Paste a link or upload a file.",
+      "youtube": {
+        "title": "Most moments die in a 4-hour VOD #shorts",
+        "description": "You streamed for hours. Nobody watches the VOD.\nTakeKash turns your long videos into short, high-impact clips: vertical, captioned, ready for Shorts, TikTok and Reels.\n\nSend a link or upload a file: {LINK}?ref=yt\n\n#shorts #twitch #contentcreator #takekash",
+        "tags": ["takekash", "takekash.com", "stream clips", "twitch clips", "stream highlights", "streamer", "small streamer", "how to grow on twitch", "content creator", "short form content", "youtube shorts", "podcast clips", "clip editing", "vod to shorts"]
+      },
+      "tiktok": {"caption": "Most moments die in a 4-hour VOD. TakeKash cuts your long videos into short clips with captions. Link in bio. #fyp #twitch #contentcreator #streamer #takekash", "link": "{LINK}?ref=tt"},
+      "instagram": {"caption": "You went live for hours. Your best moment is still buried in the VOD.\nTakeKash turns long videos into short, high-impact clips, captioned and vertical.\nLink in bio: {LINK}?ref=ig\n#twitch #contentcreator #streamer #podcastclips #takekash", "link": "{LINK}?ref=ig"}
+    },
+    {
+      "id": "kash-tour",
+      "file": "kash-tour.mp4",
+      "aspect": "9:16",
+      "problem": "Most clips posted from streams are random cuts with no hook, so they die in the feed.",
+      "solution": "Every TakeKash clip is scored before it leaves; only the strongest moments ship.",
+      "youtube": {
+        "title": "Only the best clips leave the dojo #shorts",
+        "description": "Random cuts don't stop the scroll.\nAt TakeKash every clip is scored before it leaves: hook, pacing and captions, or it doesn't ship.\n\nGet clips from your stream or podcast: {LINK}?ref=yt\n\n#shorts #samurai #anime #twitch #takekash",
+        "tags": ["takekash", "takekash.com", "kash", "samurai", "anime", "stream clips", "twitch clips", "stream highlights", "streamer", "content creator", "youtube shorts", "clip editing"]
+      },
+      "tiktok": {"caption": "Only clips that hit leave the dojo. TakeKash turns your streams into short clips. Link in bio. #fyp #samurai #anime #twitch #takekash", "link": "{LINK}?ref=tt"},
+      "instagram": {"caption": "Random cuts don't stop the scroll. Every TakeKash clip is scored before it leaves the dojo.\nYour streams and podcasts, cut into short clips: {LINK}?ref=ig\n#samurai #anime #twitch #contentcreator #takekash", "link": "{LINK}?ref=ig"}
+    },
+    {
+      "id": "gtaxzombies-launch",
+      "file": "gtaxzombies-launch.mp4",
+      "aspect": "16:9",
+      "channel": "GtaxZombies YouTube (long-form, not Shorts)",
+      "youtube": {
+        "title": "GtaxZombies x TakeKash: turning streams into clips",
+        "description": "Every GtaxZombies stream now gets cut into short, high-impact clips by TakeKash.\nWant the same for your channel? {LINK}?ref=yt\n\n#twitch #streamer #takekash #gtaxzombies",
+        "tags": ["gtaxzombies", "takekash", "stream clips", "twitch streamer", "warzone", "apex legends", "stream highlights"]
+      }
+    }
+  ],
+  "labels": {
+    "tiktok": "Post with the 'Your brand' disclosure on (is_brand_organic): it's TakeKash promoting its own service.",
+    "youtube": "Own-brand promo on our own channel: no paid-promotion label needed.",
+    "instagram": "Own-brand post: no Paid partnership label needed."
+  }
+}
