@@ -33,34 +33,38 @@ measured: links carry a source tag (?ref=...) or a partner code (?r=...), and th
 - Contacts: the owner adds a role or a public business email per account. Nothing is scraped. Sending is done by the
   owner (or by Claude only when the owner says "send").
 
+## Next improvements (check-ins pick these up after the queue)
+14. Clip proof on /events from a real speaker talk once the owner approves a sample (needs a recording the owner may use).
+15. LinkedIn: one post per problem page for the TakeKash page (draft text in the Social tab; posting needs LinkedIn connected).
+16. Partner leaderboard on /partners (top partners by orders, first names only) once there are 3+ partners.
+17. Weekly growth email to the owner: growth tree + accounts engaged + rewards owed (Mondays).
+
 ## Work queue (in order)
 1. Owner: connect TikTok + Instagram (Supermetrics links), fix takekash.com DNS (GO_LIVE step A).
 2. Owner: set PARTNER_COMMISSION_PCT in Netlify (any whole number) so affiliate/creator terms show the rate.
 3. [DONE 12:15: /keynote-clips /conference-clips /podcast-clips /stream-clips] Claude: SEO pages, one per buyer problem, each with the same clip proof and a CTA:
    /events (done), "keynote clips for social", "conference session clips", "podcast clips", "stream clips".
-4. Claude: email "Events & speakers" list + 3-step sequence (day 0 sample offer, day 3 what bureaus ask for, day 7
+4. [DONE 12:30] Claude: email "Events & speakers" list + 3-step sequence (day 0 sample offer, day 3 what bureaus ask for, day 7
    case clip), created in the Command Center Email tab.
-5. Claude: press page (/press: one-paragraph story, logo, the 3 proof clips, contact) + ?ref=press links.
-6. Claude: SEM draft (keywords: speaker clips, keynote clips, conference video clips, podcast clips service, stream
+5. [DONE 12:35] Claude: press page (/press: one-paragraph story, logo, the 3 proof clips, contact) + ?ref=press links.
+6. [DONE 12:55: docs/SEM_DRAFT.md; launches only when the owner names a daily budget] Claude: SEM draft (keywords: speaker clips, keynote clips, conference video clips, podcast clips service, stream
    clips service; final URLs with ?ref=gads). Nothing goes live without the owner's budget and approval.
 7. [DONE 12:25] Claude: add the partner link to the delivery email ("share your link, you both get 3 extra clips").
-8. Store orders: credit partner codes on paid packages too (Stripe metadata), so affiliate commission is automatic to
+8. [DONE 12:45] Store orders: credit partner codes on paid packages too (Stripe metadata), so affiliate commission is automatic to
    track.
 
-9. Claude: accept Vimeo links (most event and keynote recordings live there) if the engine's downloader supports them; tests.
-10. Claude: diagnose tests/edge-tunnel.test.mjs (missing module); fix only if it's a missing file reference, never the tunnel design.
-11. Claude: sponsor-segment ABM research: brands with recurring sponsored speaker series; add verified accounts (tier 2-3).
-12. Claude: Command Center "Growth" card on the Command Center tab linking each branch's tools (ABM, Partners, Lists, SEO Studio, Social).
+9. [DONE 12:48] Claude: accept Vimeo links (most event and keynote recordings live there) if the engine's downloader supports them; tests.
+10. [DONE: only the local 'ws' package was missing; npm install fixes it; suite green] Claude: diagnose tests/edge-tunnel.test.mjs (missing module); fix only if it's a missing file reference, never the tunnel design.
+11. [DONE 12:52: +14 accounts incl. Texas series, PNC, Ryan, Redstone, Adobe] Claude: sponsor-segment ABM research: brands with recurring sponsored speaker series; add verified accounts (tier 2-3).
+12. [DONE 12:55] Claude: Command Center "Growth" card on the Command Center tab linking each branch's tools (ABM, Partners, Lists, SEO Studio, Social).
 13. Claude: end of block: both test suites, push, update handoff PDF, send the owner a summary.
 
-Unattended block: Mon 11-30, 12:05-15:30 CT, check-ins every ~30 min.
+Unattended block: Mon 11-30, 12:05-16:15 CT, check-ins every ~30 min.
 
-## Known issue (not from this work)
-tests/edge-tunnel.test.mjs fails on a missing module from the self-hosting change pushed by another session
-(TakeKash Edge tunnel). Everything else is green.
 
 ## Done log
 - 11:57 ABM: accounts, personalized /events pages, engagement counting, Command Center board (tests 11/11).
 - 12:20 Growth tree + Partners program (referral / affiliate / creator), search-referrer detection, sitemap (tests 11/11).
 - 12:25 Delivery email invites customers to /partners (referral).
 - 12:15 SEO problem pages live (4), in sitemap, attributed (tests 11/11). Empty ignored folders left in takekash-site/clips/ (safe to delete by hand).
+- 12:15-12:55 Shipped: SEO problem pages, Events email sequence, /press, partner credit on paid orders, Vimeo links, +14 ABM accounts, Command Center Grow links, SEM draft. All site tests green (incl. edge tunnel).
