@@ -3,6 +3,15 @@
 Updated Mon 2026-11-30. What's built and live in code, what each channel needs next, and the work queue.
 Check-in sessions read this file, take the next open item, build, test, push, and log it here and in the ledger.
 
+## Publishing status (checked 13:05)
+- Every change is pushed to GitHub (takekash-site main). Netlify has SKIPPED every production deploy since about
+  Nov 29 (last ready deploy ~Nov 28), so takekash.netlify.app still shows the older site: no /events, /partners,
+  problem pages or footer links yet. No tool here can start a Netlify build; the owner opens
+  app.netlify.com/projects/takekash/deploys -> "Trigger deploy" (or re-enables builds / checks the plan's usage).
+- Another session (TakeKash Edge, 11-30) is moving the site to the owner's Mac behind a Cloudflare edge; when that
+  goes live it serves this same repo, so everything here publishes with it. takekash.com must point at ONE of the two:
+  Netlify (GO_LIVE step A) or the Edge (scripts/mac-host/deploy-edge.mjs). Owner decides.
+
 ## The tree
 Content is the trunk: every clip we cut (ours and customers') is the raw material for every branch. Each branch is
 measured: links carry a source tag (?ref=...) or a partner code (?r=...), and the Command Center Overview shows
