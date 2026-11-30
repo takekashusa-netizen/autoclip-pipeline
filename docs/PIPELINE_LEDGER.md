@@ -2032,3 +2032,4 @@ User resubmitted the TikTok app. Checked right after: https://takekash.com/priva
 - Uptime watch re-run via REST dispatch (`gh workflow run` GraphQL is blocked in this session): `uptime.yml` completed with success.
 - Untracked `gaming_trends.json` in the repo root is not part of the pipeline; left uncommitted pending owner decision.
 - Open owner actions carried forward: Netlify production deploy (skipped since Nov 29), takekash.com DNS move from Vercel, Backblaze bucket plus BACKUP_* settings on the Mac, YouTube token on the posting machine, TikTok/Instagram connection.
+- 2026-11-30 (site `3fb6b8a`): waiting-clip alert added (hourly, once per job after 2h awaiting approval); checkout states the approval-before-render delivery rule. Turnaround is still unmeasured: set the promise only after the first real clip run.

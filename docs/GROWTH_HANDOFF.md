@@ -79,3 +79,4 @@ Unattended block: Mon 11-30, 12:05-16:15 CT, check-ins every ~30 min.
 - 12:15-12:55 Shipped: SEO problem pages, Events email sequence, /press, partner credit on paid orders, Vimeo links, +14 ABM accounts, Command Center Grow links, SEM draft. All site tests green (incl. edge tunnel).
 - 13:00 Weekly growth email to the owner (Mondays 8:07 CT).
 - 13:20 System upgrade (owner asked "upgrade this system completely / A+"): nightly encrypted backups (backup.mjs, tests 8/8), auto-publish to the self-hosted Mac (auto-update.sh, tested ff/rollback/skip), uptime watch workflow (autoclip-pipeline), partner terms + privacy policy update. Owner's A+ checklist is in the "TakeKash System Review — Nov 30" doc.
+- 2026-11-30 (site 3fb6b8a): Clip Crew waiting-clip alert (crew-alert-run, hourly) and checkout delivery statement. Open: first real run for turnaround measurement.
