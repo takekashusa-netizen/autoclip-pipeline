@@ -81,3 +81,4 @@ Unattended block: Mon 11-30, 12:05-16:15 CT, check-ins every ~30 min.
 - 13:20 System upgrade (owner asked "upgrade this system completely / A+"): nightly encrypted backups (backup.mjs, tests 8/8), auto-publish to the self-hosted Mac (auto-update.sh, tested ff/rollback/skip), uptime watch workflow (autoclip-pipeline), partner terms + privacy policy update. Owner's A+ checklist is in the "TakeKash System Review — Nov 30" doc.
 - 2026-11-30 (site 3fb6b8a): Clip Crew waiting-clip alert (crew-alert-run, hourly) and checkout delivery statement. Open: first real run for turnaround measurement.
 - 2026-11-30 13:15 check-in: no buildable open Claude item left. 14 needs owner approval of a recording; 15 posting needs LinkedIn; 16 built and gated. Blocker: owner actions in the handoff (Netlify deploy first).
+- 2026-11-30 15:50 (site 5f56b86): partner share kit on /partners. Live after the Netlify deploy.
