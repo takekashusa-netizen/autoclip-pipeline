@@ -31,5 +31,10 @@ fi
 echo "Using $PY ($("$PY" --version)) on macOS $OSV"
 rm -rf .venv && "$PY" -m venv .venv && source .venv/bin/activate
 python -m pip install -q --upgrade pip
-pip install -q --only-binary=:all: google-auth-oauthlib google-api-python-client
-python -c "import googleapiclient, google_auth_oauthlib; print('READY')"
+pip install -q --only-binary=:all: certifi google-auth-oauthlib google-api-python-client
+# python.org Pythons don't use the macOS keychain: point SSL at certifi so downloads/uploads verify
+python - <<'PY'
+import ssl, urllib.request, certifi, googleapiclient, google_auth_oauthlib
+urllib.request.urlopen("https://www.googleapis.com/", timeout=20, context=ssl.create_default_context(cafile=certifi.where())).close()
+print("READY")
+PY

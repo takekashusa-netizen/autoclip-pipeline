@@ -25,6 +25,7 @@ def test_youtube_never_double_posts(tmp_path, monkeypatch):
     monkeypatch.setattr(post_ads, "POSTED", str(tmp_path / "p.json")); monkeypatch.setattr(post_ads, "HOME", str(tmp_path))
     monkeypatch.setattr(post_ads, "site_link", lambda: "https://takekash.netlify.app/")
     monkeypatch.setattr(post_ads, "fetch", lambda base, name: "/x/" + name)
+    monkeypatch.setattr(post_ads, "preflight", lambda: None)
     import types
     fake = types.SimpleNamespace(upload_video=lambda path, t, d, tags, privacy_status: calls.append((t, d, privacy_status)) or {"url": "https://youtu.be/x%d" % len(calls)})
     monkeypatch.setitem(sys.modules, "youtube_publish", fake)
@@ -32,3 +33,11 @@ def test_youtube_never_double_posts(tmp_path, monkeypatch):
     post_ads.youtube(camp, {"takekash-launch"}, public=False)
     post_ads.youtube(camp, {"takekash-launch"}, public=True)
     assert len(calls) == 1 and calls[0][2] == "unlisted" and "takekash.netlify.app/?ref=yt" in calls[0][1]
+
+
+def test_preflight_explains_missing_youtube_login(tmp_path, monkeypatch):
+    import pytest
+    monkeypatch.setattr(post_ads, "ROOT", str(tmp_path))
+    with pytest.raises(SystemExit) as e:
+        post_ads.preflight()
+    assert "youtube_token.pickle" in str(e.value)

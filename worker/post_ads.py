@@ -16,14 +16,34 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_VENV_PY = os.path.join(ROOT, ".venv", "bin", "python")
+if os.path.exists(_VENV_PY) and os.path.realpath(sys.prefix) != os.path.realpath(os.path.join(ROOT, ".venv")):
+    os.execv(_VENV_PY, [_VENV_PY] + sys.argv)            # always run inside the project's checked setup (setup_mac.sh)
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 HOME = os.path.join(os.path.expanduser("~"), ".takekash")
 POSTED = os.path.join(HOME, "ads_posted.json")
 
 
+def _ctx():
+    """python.org Mac Pythons ship without system root certificates: use certifi's bundle when present"""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+def preflight():
+    missing = [f for f in ("youtube_token.pickle", "youtube_client_secret.json") if not os.path.exists(os.path.join(ROOT, f))]
+    if "youtube_token.pickle" in missing:
+        sys.exit("YouTube login not on this Mac: copy youtube_token.pickle and youtube_client_secret.json from the "
+                 f"iMac's autoclip-pipeline folder into {ROOT} (AirDrop), or run this on the iMac.")
+
+
 def site_link():
     try:
-        with urllib.request.urlopen("https://takekash.com/", timeout=15) as r:
+        with urllib.request.urlopen("https://takekash.com/", timeout=15, context=_ctx()) as r:
             if b"short, high-impact clips" in r.read(400000):
                 return "https://takekash.com/"
     except Exception:
@@ -39,11 +59,15 @@ def fetch(base, name):
     os.makedirs(os.path.join(HOME, "ads"), exist_ok=True)
     path = os.path.join(HOME, "ads", name)
     if not os.path.exists(path):
-        urllib.request.urlretrieve(base + name, path + ".part"); os.replace(path + ".part", path)
+        import shutil
+        with urllib.request.urlopen(base + name, timeout=120, context=_ctx()) as r, open(path + ".part", "wb") as f:
+            shutil.copyfileobj(r, f)
+        os.replace(path + ".part", path)
     return path
 
 
 def youtube(camp, only, public):
+    preflight()
     import youtube_publish
     posted = json.load(open(POSTED)) if os.path.exists(POSTED) else {}
     link = site_link(); print(f"links point to {link}")
