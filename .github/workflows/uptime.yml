@@ -1,0 +1,38 @@
+# Uptime watch for the self-hosted site (free on this public repo). Every 15 minutes it loads the homepage and checks
+# it's the real TakeKash page (not an old copy or the maintenance page). Two failed checks in a row open a
+# "Site down" issue (GitHub emails the owner); the first good check closes it with the downtime.
+name: uptime
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+permissions: { issues: write, contents: read }
+concurrency: { group: uptime, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ vars.SITE_URL || 'https://takekash.com' }}
+      MARKER: "short, high-impact clips"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the site
+        run: |
+          ok=0
+          for i in 1 2; do
+            body=$(curl -fsSL --max-time 20 -A "takekash-uptime" "$URL/" || true)
+            if printf '%s' "$body" | grep -qF "$MARKER"; then ok=1; break; fi
+            sleep 30
+          done
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --label site-down --state open --json number --jq '.[0].number' || true)
+          if [ "$ok" = 1 ]; then
+            if [ -n "$open" ]; then gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "Back up at $(date -u '+%F %T') UTC."; fi
+            echo "up"
+          else
+            gh label create site-down -R "$GITHUB_REPOSITORY" --color B60205 --description "Uptime watch" 2>/dev/null || true
+            if [ -z "$open" ]; then
+              gh issue create -R "$GITHUB_REPOSITORY" --label site-down --title "Site down: $URL" \
+                --body "Two checks 30 s apart at $(date -u '+%F %T') UTC did not return the TakeKash homepage. Usual causes: the host Mac is asleep, off or offline, or the site service stopped. On the Mac: launchctl kickstart -k gui/\$(id -u)/com.takekash.site"
+            fi
+            echo "down"; exit 1
+          fi
