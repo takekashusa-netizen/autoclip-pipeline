@@ -47,6 +47,14 @@ measured: links carry a source tag (?ref=...) or a partner code (?r=...), and th
 8. Store orders: credit partner codes on paid packages too (Stripe metadata), so affiliate commission is automatic to
    track.
 
+9. Claude: accept Vimeo links (most event and keynote recordings live there) if the engine's downloader supports them; tests.
+10. Claude: diagnose tests/edge-tunnel.test.mjs (missing module); fix only if it's a missing file reference, never the tunnel design.
+11. Claude: sponsor-segment ABM research: brands with recurring sponsored speaker series; add verified accounts (tier 2-3).
+12. Claude: Command Center "Growth" card on the Command Center tab linking each branch's tools (ABM, Partners, Lists, SEO Studio, Social).
+13. Claude: end of block: both test suites, push, update handoff PDF, send the owner a summary.
+
+Unattended block: Mon 11-30, 12:05-15:30 CT, check-ins every ~30 min.
+
 ## Known issue (not from this work)
 tests/edge-tunnel.test.mjs fails on a missing module from the self-hosting change pushed by another session
 (TakeKash Edge tunnel). Everything else is green.
