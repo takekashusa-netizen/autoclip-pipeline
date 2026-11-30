@@ -2033,3 +2033,5 @@ User resubmitted the TikTok app. Checked right after: https://takekash.com/priva
 - Untracked `gaming_trends.json` in the repo root is not part of the pipeline; left uncommitted pending owner decision.
 - Open owner actions carried forward: Netlify production deploy (skipped since Nov 29), takekash.com DNS move from Vercel, Backblaze bucket plus BACKUP_* settings on the Mac, YouTube token on the posting machine, TikTok/Instagram connection.
 - 2026-11-30 (site `3fb6b8a`): waiting-clip alert added (hourly, once per job after 2h awaiting approval); checkout states the approval-before-render delivery rule. Turnaround is still unmeasured: set the promise only after the first real clip run.
+- 2026-11-30 (site `7ad4313`): partner leaderboard on /partners (first names + order counts, hidden until 3 partners). LinkedIn drafts for the four problem pages in docs/LINKEDIN_DRAFTS.md (posting waits for LinkedIn).
+- Decision: hourly check-ins for the next three hours continue the growth queue; each one reports what shipped and what is blocked.
