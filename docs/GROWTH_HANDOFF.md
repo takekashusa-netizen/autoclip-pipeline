@@ -37,7 +37,7 @@ measured: links carry a source tag (?ref=...) or a partner code (?r=...), and th
 14. Clip proof on /events from a real speaker talk once the owner approves a sample (needs a recording the owner may use).
 15. LinkedIn: one post per problem page for the TakeKash page (draft text in the Social tab; posting needs LinkedIn connected).
 16. Partner leaderboard on /partners (top partners by orders, first names only) once there are 3+ partners.
-17. Weekly growth email to the owner: growth tree + accounts engaged + rewards owed (Mondays).
+17. [DONE 13:00] Weekly growth email to the owner: growth tree + accounts engaged + rewards owed (Mondays).
 
 ## Work queue (in order)
 1. Owner: connect TikTok + Instagram (Supermetrics links), fix takekash.com DNS (GO_LIVE step A).
@@ -68,3 +68,4 @@ Unattended block: Mon 11-30, 12:05-16:15 CT, check-ins every ~30 min.
 - 12:25 Delivery email invites customers to /partners (referral).
 - 12:15 SEO problem pages live (4), in sitemap, attributed (tests 11/11). Empty ignored folders left in takekash-site/clips/ (safe to delete by hand).
 - 12:15-12:55 Shipped: SEO problem pages, Events email sequence, /press, partner credit on paid orders, Vimeo links, +14 ABM accounts, Command Center Grow links, SEM draft. All site tests green (incl. edge tunnel).
+- 13:00 Weekly growth email to the owner (Mondays 8:07 CT).
