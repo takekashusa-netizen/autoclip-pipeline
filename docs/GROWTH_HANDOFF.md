@@ -36,7 +36,7 @@ measured: links carry a source tag (?ref=...) or a partner code (?r=...), and th
 ## Work queue (in order)
 1. Owner: connect TikTok + Instagram (Supermetrics links), fix takekash.com DNS (GO_LIVE step A).
 2. Owner: set PARTNER_COMMISSION_PCT in Netlify (any whole number) so affiliate/creator terms show the rate.
-3. Claude: SEO pages, one per buyer problem, each with the same clip proof and a CTA:
+3. [DONE 12:15: /keynote-clips /conference-clips /podcast-clips /stream-clips] Claude: SEO pages, one per buyer problem, each with the same clip proof and a CTA:
    /events (done), "keynote clips for social", "conference session clips", "podcast clips", "stream clips".
 4. Claude: email "Events & speakers" list + 3-step sequence (day 0 sample offer, day 3 what bureaus ask for, day 7
    case clip), created in the Command Center Email tab.
@@ -63,3 +63,4 @@ tests/edge-tunnel.test.mjs fails on a missing module from the self-hosting chang
 - 11:57 ABM: accounts, personalized /events pages, engagement counting, Command Center board (tests 11/11).
 - 12:20 Growth tree + Partners program (referral / affiliate / creator), search-referrer detection, sitemap (tests 11/11).
 - 12:25 Delivery email invites customers to /partners (referral).
+- 12:15 SEO problem pages live (4), in sitemap, attributed (tests 11/11). Empty ignored folders left in takekash-site/clips/ (safe to delete by hand).
