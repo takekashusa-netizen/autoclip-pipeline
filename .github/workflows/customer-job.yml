@@ -29,7 +29,7 @@ jobs:
       - name: Claim queued jobs
         id: poll
         env:
-          SITE_QUEUE_URL: https://takekash.netlify.app/api/engine-queue
+          SITE_QUEUE_URL: ${{ vars.SITE_URL || 'https://takekash.netlify.app' }}/api/engine-queue
           ENGINE_READY: ${{ secrets.BUCKET_ACCESS_KEY_ID != '' && secrets.BUCKET_SECRET_ACCESS_KEY != '' }}
         run: python3 worker/actions_customer_job.py poll
 
@@ -71,8 +71,9 @@ jobs:
           BUCKET_REGION: ${{ vars.BUCKET_REGION || 'auto' }}
           BUCKET_ACCESS_KEY_ID: ${{ secrets.BUCKET_ACCESS_KEY_ID }}
           BUCKET_SECRET_ACCESS_KEY: ${{ secrets.BUCKET_SECRET_ACCESS_KEY }}
-          SITE_PUBKEY_URL: https://takekash.netlify.app/api/pubkey
-          SITE_CALLBACK_URL: https://takekash.netlify.app/api/clip-job-done
+          SITE_PUBKEY_URL: ${{ vars.SITE_URL || 'https://takekash.netlify.app' }}/api/pubkey
+          SITE_CALLBACK_URL: ${{ vars.SITE_URL || 'https://takekash.netlify.app' }}/api/clip-job-done
+          SITE_PROGRESS_URL: ${{ vars.SITE_URL || 'https://takekash.netlify.app' }}/api/engine-progress
           PIPELINE_WHISPER_MODEL: small
           CUSTOMER_FORMAT: short-tiktok-raw
           CUSTOMER_CLIP_LENGTH: "45"
