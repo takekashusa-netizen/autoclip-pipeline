@@ -44,8 +44,8 @@ measured: links carry a source tag (?ref=...) or a partner code (?r=...), and th
 
 ## Next improvements (check-ins pick these up after the queue)
 14. Clip proof on /events from a real speaker talk once the owner approves a sample (needs a recording the owner may use).
-15. LinkedIn: one post per problem page for the TakeKash page (draft text in the Social tab; posting needs LinkedIn connected).
-16. Partner leaderboard on /partners (top partners by orders, first names only) once there are 3+ partners.
+15. [DRAFTED 11-30: docs/LINKEDIN_DRAFTS.md; Social-tab entry and posting wait for LinkedIn] LinkedIn: one post per problem page for the TakeKash page (draft text in the Social tab; posting needs LinkedIn connected).
+16. [BUILT 11-30, shows only at 3+ partners: /api/partner?board=1] Partner leaderboard on /partners (top partners by orders, first names only) once there are 3+ partners.
 17. [DONE 13:00] Weekly growth email to the owner: growth tree + accounts engaged + rewards owed (Mondays).
 
 ## Work queue (in order)
@@ -66,7 +66,7 @@ measured: links carry a source tag (?ref=...) or a partner code (?r=...), and th
 10. [DONE: only the local 'ws' package was missing; npm install fixes it; suite green] Claude: diagnose tests/edge-tunnel.test.mjs (missing module); fix only if it's a missing file reference, never the tunnel design.
 11. [DONE 12:52: +14 accounts incl. Texas series, PNC, Ryan, Redstone, Adobe] Claude: sponsor-segment ABM research: brands with recurring sponsored speaker series; add verified accounts (tier 2-3).
 12. [DONE 12:55] Claude: Command Center "Growth" card on the Command Center tab linking each branch's tools (ABM, Partners, Lists, SEO Studio, Social).
-13. Claude: end of block: both test suites, push, update handoff PDF, send the owner a summary.
+13. [DONE 11-30 wrap-up] Claude: end of block: both test suites, push, update handoff PDF, send the owner a summary.
 
 Unattended block: Mon 11-30, 12:05-16:15 CT, check-ins every ~30 min.
 
@@ -80,3 +80,4 @@ Unattended block: Mon 11-30, 12:05-16:15 CT, check-ins every ~30 min.
 - 13:00 Weekly growth email to the owner (Mondays 8:07 CT).
 - 13:20 System upgrade (owner asked "upgrade this system completely / A+"): nightly encrypted backups (backup.mjs, tests 8/8), auto-publish to the self-hosted Mac (auto-update.sh, tested ff/rollback/skip), uptime watch workflow (autoclip-pipeline), partner terms + privacy policy update. Owner's A+ checklist is in the "TakeKash System Review — Nov 30" doc.
 - 2026-11-30 (site 3fb6b8a): Clip Crew waiting-clip alert (crew-alert-run, hourly) and checkout delivery statement. Open: first real run for turnaround measurement.
+- 2026-11-30 13:15 check-in: no buildable open Claude item left. 14 needs owner approval of a recording; 15 posting needs LinkedIn; 16 built and gated. Blocker: owner actions in the handoff (Netlify deploy first).
