@@ -1,0 +1,57 @@
+# TakeKash Growth Handoff: content trunk, channel branches, ABM
+
+Updated Mon 2026-11-30. What's built and live in code, what each channel needs next, and the work queue.
+Check-in sessions read this file, take the next open item, build, test, push, and log it here and in the ledger.
+
+## The tree
+Content is the trunk: every clip we cut (ours and customers') is the raw material for every branch. Each branch is
+measured: links carry a source tag (?ref=...) or a partner code (?r=...), and the Command Center Overview shows
+"Growth tree (30 days)" with visits and orders per branch, and "Where customers come from" per platform.
+
+| Branch | Source tags | Built | Next |
+|---|---|---|---|
+| Content (trunk) | yt, tt, ig, fb, x, twitch | Ads labelled + hosted; Clip Crew for daily proof clips; post_ads.py | Connect TikTok/Instagram; daily proof posts |
+| SEO | search (auto-detected from Google/Bing/DuckDuckGo referrers) | /events and /partners pages with meta + sitemap | One page per buyer problem (below) |
+| SEM | gads / cpc / ppc -> paid_search | Tracking ready | Owner sets a budget and approves before any ad runs |
+| Media / PR | press / pr / media | Tracking ready | Press page + pitch list |
+| Influencers | partner (creator kind) + ABM "creator" segment | /partners sign-up, creator ABM opener | Add 10 creator accounts in ABM |
+| Affiliates | partner (affiliate kind) | /partners, order credit, rewards owed board | Owner sets PARTNER_COMMISSION_PCT in Netlify |
+| Referrals | partner (referral kind) | 3 extra clips each, granted from the Command Center | Mention in delivery email |
+| Email | email / newsletter | TakeKash Lists + sequences | "Events & speakers" list + 3-step sequence |
+| ABM | abm, li | 19 researched accounts, personalized /events?acct= pages, engagement per account | Add contacts; send openers |
+
+## ABM: TakeKash for Events & Speakers
+- Why this segment: bureaus already ask speakers for 5-10 vertical social clips (15-45 s) a year; most event video
+  views happen after the live date; one keynote yields several standalone clips.
+- Accounts (Command Center -> Outreach -> Target accounts): tier 1 = Speakers Bureau of Canada, Premiere Speakers
+  Bureau, BigSpeak, Washington Speakers Bureau, All American Entertainment, Ai4; tier 2-3 = the rest of the 2026
+  rankings plus RETCON and TechCrunch Events. Add any account (bureau, organizer, sponsor, creator) from the same card.
+- Tone (every message): agree with their goal, show the work, no hard sell. Each segment has an opener; "Copy
+  opener + link" puts it on the clipboard with the account's own page link.
+- Offer: send one talk, get 3 clips free. Ongoing work quoted per event or per roster.
+- Stages: target -> engaged (automatic on first visit) -> pilot -> client / paused.
+- Contacts: the owner adds a role or a public business email per account. Nothing is scraped. Sending is done by the
+  owner (or by Claude only when the owner says "send").
+
+## Work queue (in order)
+1. Owner: connect TikTok + Instagram (Supermetrics links), fix takekash.com DNS (GO_LIVE step A).
+2. Owner: set PARTNER_COMMISSION_PCT in Netlify (any whole number) so affiliate/creator terms show the rate.
+3. Claude: SEO pages, one per buyer problem, each with the same clip proof and a CTA:
+   /events (done), "keynote clips for social", "conference session clips", "podcast clips", "stream clips".
+4. Claude: email "Events & speakers" list + 3-step sequence (day 0 sample offer, day 3 what bureaus ask for, day 7
+   case clip), created in the Command Center Email tab.
+5. Claude: press page (/press: one-paragraph story, logo, the 3 proof clips, contact) + ?ref=press links.
+6. Claude: SEM draft (keywords: speaker clips, keynote clips, conference video clips, podcast clips service, stream
+   clips service; final URLs with ?ref=gads). Nothing goes live without the owner's budget and approval.
+7. [DONE 12:25] Claude: add the partner link to the delivery email ("share your link, you both get 3 extra clips").
+8. Store orders: credit partner codes on paid packages too (Stripe metadata), so affiliate commission is automatic to
+   track.
+
+## Known issue (not from this work)
+tests/edge-tunnel.test.mjs fails on a missing module from the self-hosting change pushed by another session
+(TakeKash Edge tunnel). Everything else is green.
+
+## Done log
+- 11:57 ABM: accounts, personalized /events pages, engagement counting, Command Center board (tests 11/11).
+- 12:20 Growth tree + Partners program (referral / affiliate / creator), search-referrer detection, sitemap (tests 11/11).
+- 12:25 Delivery email invites customers to /partners (referral).
