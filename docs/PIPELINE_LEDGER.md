@@ -2026,3 +2026,9 @@ User resubmitted the TikTok app. Checked right after: https://takekash.com/priva
 - Platform rules: Shorts 5 hashtags (#shorts + niche + #takekash, first 3 show above the title), TikTok #fyp + 3 niche + brand, IG hard cap 5, YouTube tags ≤500 chars. Preset `seo.topics` pins the video's real subject ahead of body-copy keywords.
 - Bug: hashtags() round-robin `while any(niche)` never ended when a topic had <12 tags, which hung the suite. Fixed with a bounded loop + regression test.
 - Never-again: tests/conftest.py hard per-test deadline (30s default, `@pytest.mark.budget(n)` for heavy video tests), suite runs offline (SEO_OFFLINE=1), GitHub Actions job with a 15-min cap runs every push.
+
+## 2026-11-30 — Daily ledger rule + autonomous ops check
+- Owner standing order (today): work continuously with no idle gap between tasks, and log every day's decisions and results in this ledger.
+- Uptime watch re-run via REST dispatch (`gh workflow run` GraphQL is blocked in this session): `uptime.yml` completed with success.
+- Untracked `gaming_trends.json` in the repo root is not part of the pipeline; left uncommitted pending owner decision.
+- Open owner actions carried forward: Netlify production deploy (skipped since Nov 29), takekash.com DNS move from Vercel, Backblaze bucket plus BACKUP_* settings on the Mac, YouTube token on the posting machine, TikTok/Instagram connection.
