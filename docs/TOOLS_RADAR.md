@@ -8,7 +8,7 @@ Scan quality: mostly listicles and directories. Check each candidate against its
 
 | Item | Kind | What it does | Decision | Reason |
 |---|---|---|---|---|
-| Typefully (connector) | Connector, not installed | Schedules posts to X, LinkedIn, Substack, Threads, Bluesky and Mastodon | Owner decision | Covers channels our current connections do not. Check the free tier before connecting. |
+| Typefully (connector) | Connector, connected 2026-12-01 | Schedules posts to X, LinkedIn, Substack, Threads, Bluesky and Mastodon | Adopt | Account connected (Take Kash). No social accounts linked yet, so no drafts can be created. Owner must link LinkedIn (and any others) inside Typefully. Nothing published or scheduled. |
 | n8n | Self-hosted workflow tool | Visual automations on your own machine | Trial on the Mac, localhost only | Can be self-hosted. Could take scheduled glue work off paid steps. Check its license for our use first. Bind to localhost so no home network detail is exposed. |
 | Mastra | Open-source TypeScript agent framework | Agents, tools and workflows in TypeScript | Watch | Same language as the Netlify functions. Use for new agents only. |
 | CrewAI | Open-source multi-agent framework (Python) | Role-based agent crews | Watch | Clip Crew already works as multi-agent. Compare patterns, do not swap. |
