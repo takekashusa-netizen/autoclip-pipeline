@@ -49,3 +49,6 @@ motion_work/
 # Clip Crew learning + owner labels (per-machine data)
 data/crew_learning.json
 data/crew_labels.jsonl
+
+# Generated gaming-trend data; not tracked
+gaming_trends.json
