@@ -5,12 +5,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # whole-job hang guard; per-test guard lives in tests/conftest.py
     env: { SEO_OFFLINE: "1", TAKEKASH_OFFLINE: "1", TEST_TIMEOUT: "30" }
+    # Two shards run side by side. Measured 1 Dec: the four end-to-end render tests below take ~111 s of real
+    # ffmpeg work, the other tests ~113 s, so splitting them roughly halves wall-clock time. Install steps were
+    # only ~70 s of the old run (apt 45 s, pip 22 s); pip wheels are cached, apt stays a plain install.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [render, rest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13" }
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            web/requirements.txt
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg tesseract-ocr
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg tesseract-ocr
       - run: pip install -r requirements-dev.txt -r web/requirements.txt
-      - run: python -m pytest tests -q --durations=5
+      - name: pytest (${{ matrix.shard }})
+        env:
+          RENDER: >-
+            tests/test_crew.py::test_crew_end_to_end
+            tests/test_crew.py::test_customer_engine_crew
+            tests/test_studio.py::test_cli_run_premium
+            tests/test_studio.py::test_compilation
+        run: |
+          if [ "${{ matrix.shard }}" = render ]; then
+            python -m pytest $RENDER -q --durations=5
+          else
+            python -m pytest tests -q --durations=5 $(for t in $RENDER; do printf -- '--deselect %s ' "$t"; done)
+          fi
