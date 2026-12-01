@@ -25,6 +25,8 @@ jobs:
         with: { node-version: "20" }
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg tesseract-ocr
       - run: pip install -r requirements-dev.txt -r web/requirements.txt
+      # Fail fast with a clear message if a tool the render tests need is missing (c5286a3 failed this way).
+      - run: ffmpeg -version | head -1 && ffprobe -version | head -1 && tesseract --version | head -1
       - name: pytest (${{ matrix.shard }})
         env:
           RENDER: >-
