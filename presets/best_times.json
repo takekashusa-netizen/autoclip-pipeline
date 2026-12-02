@@ -1,0 +1,12 @@
+{
+  "_source": "Metricool getBestTimeToPostByNetwork, brand TakeKash (7017326), week of 2026-12-03, America/Chicago. Top 3 hours per network by audience-activity score. Instagram had no data (no IG posts yet), so it uses the TikTok hours until it has its own.",
+  "_refresh": "Re-pull weekly; lib/metricool_publish.py best_times() reads this file.",
+  "timezone": "America/Chicago",
+  "tiktok":    [10, 18, 12],
+  "youtube":   [16, 15, 10],
+  "facebook":  [10, 12, 11],
+  "instagram": [10, 18, 12],
+  "linkedin":  [10, 12, 8],
+  "x":         [12, 18, 10],
+  "weekday_strength": {"tiktok": "Wed-Fri strongest, Sat-Sun about 40% lower", "youtube": "Wed-Thu strongest, weekends about half", "facebook": "Mon-Wed strongest"}
+}

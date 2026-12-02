@@ -46,3 +46,18 @@ if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"): f(); print("ok -", n)
     print("ALL PASS")
+
+
+def test_x_fits_280_with_2_hashtags():
+    long = "Insane 1v3 clutch to win the game " * 20
+    it = S.finalize(item("twitter", desc=long))
+    assert it["platform"] == "x"
+    assert len(it["description"]) <= 280
+    assert len(S._HASH_RE.findall(it["description"])) == 2
+
+def test_linkedin_and_facebook_use_3_tags_and_caps():
+    for p, cap in (("linkedin", 3000), ("facebook", 2200)):
+        it = S.finalize(item(p))
+        assert len(S._HASH_RE.findall(it["description"])) == 3
+        assert len(it["description"]) <= cap
+        assert "#" not in it["title"]

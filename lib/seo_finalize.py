@@ -10,6 +10,9 @@ generate_clip_metadata, and makes them fit each platform's real rules
   TikTok     3-5 hashtags (we send 5: grounded first, one broad slot)
   Instagram  hard cap of 5 hashtags per Reel; they are appended to the
              caption (they were previously missing entirely)
+  Facebook   Reels: 3 hashtags (2026 guidance 1-3), caption kept short
+  X          280 characters total, 2 hashtags (engagement drops past 2)
+  LinkedIn   3 hashtags (2026 guidance 1-3 / 3-5), 3,000 character cap
 
 If Node isn't installed, the engine enrichment is skipped and the
 platform limits are still enforced in pure Python.
@@ -18,7 +21,9 @@ import json, os, re, shutil, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLI = os.path.join(HERE, "seo_engine", "cli.cjs")
-HASH_CAP = {"youtube": 3, "tiktok": 5, "instagram": 5}
+HASH_CAP = {"youtube": 3, "tiktok": 5, "instagram": 5, "facebook": 3, "x": 2, "linkedin": 3}
+ALIASES = {"twitter": "x", "yt": "youtube", "ig": "instagram", "fb": "facebook"}
+TEXT_CAP = {"x": 280, "linkedin": 3000, "facebook": 2200}
 YT_TAG_BUDGET = 500
 _HASH_RE = re.compile(r"(?<!\w)#[\wÀ-￿]+")
 
@@ -83,7 +88,8 @@ def pick_hashtags(grounded, engine_out, cap):
 
 def finalize(item):
     """Mutates and returns a publish-queue item: {platform, title, description, tags}."""
-    platform = item.get("platform", "youtube")
+    platform = ALIASES.get(item.get("platform", "youtube"), item.get("platform", "youtube"))
+    item["platform"] = platform
     title = (item.get("title") or "").strip()
     desc = item.get("description") or ""
     grounded = list(item.get("tags") or []) + _HASH_RE.findall(desc) + _HASH_RE.findall(title)
@@ -115,6 +121,15 @@ def finalize(item):
         caption_tags = " ".join(tags)
         room = 2200 - len(title) - 1 - len(caption_tags) - 2
         item["description"] = (body[: max(0, room)].rstrip() + "\n\n" + caption_tags).strip()
+        item["tags"] = tags
+    elif platform in TEXT_CAP:  # facebook / x / linkedin: one caption = hook line + body + tags, fit to the cap
+        cap, tail = TEXT_CAP[platform], " ".join(tags)
+        head = title if not body.lower().startswith(title.lower()[:40]) else ""
+        text = (head + ("\n\n" if head and body else "") + body).strip()
+        room = cap - len(tail) - 2
+        if len(text) > room:
+            text = text[: max(0, room - 1)].rsplit(" ", 1)[0].rstrip(" ,.;:-") + "…"
+        item["description"] = (text + "\n\n" + tail).strip() if platform != "x" else (text + " " + tail).strip()
         item["tags"] = tags
     else:  # tiktok: publish_video's build_caption appends these to the description
         item["description"] = body
