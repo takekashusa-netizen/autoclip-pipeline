@@ -33,7 +33,33 @@ SITE_QUEUE_URL = os.environ.get("SITE_QUEUE_URL", "https://takekash.netlify.app/
 SITE_PROGRESS_URL = os.environ.get("SITE_PROGRESS_URL", "https://takekash.netlify.app/api/engine-progress")
 TICKETS_FILE = os.path.join(ROOT, ".engine_tickets.json")
 JID_RE = re.compile(r"^[a-z0-9]{8,40}$")
-HOST_RE = re.compile(r"^(www\.|m\.|clips\.)?(twitch\.tv|kick\.com|youtube\.com|youtu\.be)$", re.I)
+# Any filmed content, not just gaming: streams, presentations, meetings, sermons, webinars, interviews.
+# Only well-known public video hosts that yt-dlp supports (keeps the runner from fetching arbitrary URLs).
+HOST_RE = re.compile(r"^(www\.|m\.|clips\.|player\.|web\.|[a-z0-9-]+\.)?(twitch\.tv|kick\.com|youtube\.com|youtu\.be|"
+                     r"vimeo\.com|facebook\.com|fb\.watch|instagram\.com|tiktok\.com|x\.com|twitter\.com|rumble\.com|"
+                     r"dailymotion\.com|linkedin\.com|loom\.com|zoom\.us|streamable\.com|drive\.google\.com)$", re.I)
+GAMING_HOSTS = re.compile(r"(^|\.)(twitch\.tv|kick\.com)$", re.I)
+UPLOAD_KEY_RE = re.compile(r"^(?!clips/)(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")
+CONTENT_TYPES = {"podcast", "gaming", "irl"}   # pipeline modes; "podcast" = speech-led picking (talks, meetings, sermons, webinars)
+
+
+def allowed_source(url):
+    """True for a customer file already in our bucket (upload://key) or an https link on a known video host."""
+    if url.startswith("upload://"):
+        return bool(UPLOAD_KEY_RE.match(url[len("upload://"):]))
+    u = urllib.parse.urlparse(url)
+    return (u.scheme == "https" and bool(HOST_RE.match(u.hostname or "")) and not u.username and not u.password
+            and len(url) <= 400)
+
+
+def content_type_for(t):
+    """Signed ticket's "ct" wins; otherwise Twitch/Kick links are gaming and everything else is speech-led."""
+    ct = str(t.get("ct", "")).lower()
+    if ct in CONTENT_TYPES:
+        return ct
+    url = str(t.get("url", ""))
+    host = "" if url.startswith("upload://") else (urllib.parse.urlparse(url).hostname or "")
+    return "gaming" if GAMING_HOSTS.search(host) else "podcast"
 MAX_QUEUE_AGE = 60 * 60          # a runner may wait in queue; allow 1h from signing
 DOWNLOAD_TTL = 7 * 24 * 3600     # S3 presign maximum
 
@@ -73,8 +99,7 @@ def verify_ticket(body, now=None):
         raise ValueError("bad ticket")
     if not isinstance(cbk, str) or len(base64.b64decode(cbk)) < 32:
         raise ValueError("ticket has no callback key")
-    u = urllib.parse.urlparse(url)
-    if u.scheme != "https" or not HOST_RE.match(u.hostname or "") or u.username or u.password or len(url) > 400:
+    if not allowed_source(url):
         raise ValueError("unsupported link")
     return t
 
@@ -182,7 +207,7 @@ def run_ticket(body):
         if not files:
             try:
                 M._background_clip_run_from_url(name, url, os.environ.get("CUSTOMER_FORMAT", "short-tiktok-raw"),
-                                                int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, False, "gaming")
+                                                int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, False, content_type_for(t))
                 if os.path.exists(os.path.join(M.PROJECTS, name, "raw", "source.mp4")):
                     progress(cbk, jid, "downloaded")
                 files = M._clip_outputs(name)
