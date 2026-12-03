@@ -37,7 +37,8 @@ JID_RE = re.compile(r"^[a-z0-9]{8,40}$")
 # Only well-known public video hosts that yt-dlp supports (keeps the runner from fetching arbitrary URLs).
 HOST_RE = re.compile(r"^(www\.|m\.|clips\.|player\.|web\.|[a-z0-9-]+\.)?(twitch\.tv|kick\.com|youtube\.com|youtu\.be|"
                      r"vimeo\.com|facebook\.com|fb\.watch|instagram\.com|tiktok\.com|x\.com|twitter\.com|rumble\.com|"
-                     r"dailymotion\.com|linkedin\.com|loom\.com|zoom\.us|streamable\.com|drive\.google\.com)$", re.I)
+                     r"dailymotion\.com|linkedin\.com|loom\.com|zoom\.us|streamable\.com|drive\.google\.com|"
+                     r"dropbox\.com|dl\.dropboxusercontent\.com)$", re.I)
 GAMING_HOSTS = re.compile(r"(^|\.)(twitch\.tv|kick\.com)$", re.I)
 UPLOAD_KEY_RE = re.compile(r"^(?!clips/)(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")
 CONTENT_TYPES = {"podcast", "gaming", "irl"}   # pipeline modes; "podcast" = speech-led picking (talks, meetings, sermons, webinars)

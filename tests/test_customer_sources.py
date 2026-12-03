@@ -19,6 +19,8 @@ ACCEPT = [
     "https://www.loom.com/share/abc",
     "https://us02web.zoom.us/rec/share/abc",          # recorded calls and classes
     "https://drive.google.com/file/d/abc/view",
+    "https://www.dropbox.com/s/abc/talk.mp4?dl=1",      # site already accepts Dropbox links
+    "https://dl.dropboxusercontent.com/s/abc/talk.mp4",
     "https://www.tiktok.com/@x/video/1",
     "https://rumble.com/v1-abc.html",
     "upload://uploads/2026/12/talk.mp4",              # customer's own file in our bucket
