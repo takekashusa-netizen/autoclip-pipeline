@@ -62,7 +62,7 @@ args=("$@")
 i=0
 while [[ $i -lt ${#args[@]} ]]; do
   case "${args[$i]}" in
-    --clip-length) i=$((i+1)); clip_length="${args[$i]}" ;;
+    --clip-length) i=$((i+1)); clip_length="${args[$i]}"; clip_length_set=true ;;
     --clip-count)  i=$((i+1)); clip_count="${args[$i]}" ;;
     --bonus-clips) i=$((i+1)); bonus_clips="${args[$i]}" ;;
     --montage-minutes) i=$((i+1)); montage_minutes="${args[$i]}" ;;
@@ -84,6 +84,16 @@ while [[ $i -lt ${#args[@]} ]]; do
   esac
   i=$((i+1))
 done
+
+# Real data 2026-12-02 (Metricool, 120+ TikToks Sep-Dec): talk/podcast clips of
+# 30-100 s had the best median (~400 views; hits at 37.3K/70 s, 12.3K/35 s) and
+# 300 s clips the worst (~200, no breakouts). So when no --clip-length is given,
+# talk content defaults to 60 s; gaming keeps 35 s (inside its 20-60 s sweet spot).
+if [[ "${clip_length_set:-false}" != true ]]; then
+  case "$content_type" in
+    podcast|interview|talk|reaction|news) clip_length=60 ;;
+  esac
+fi
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 

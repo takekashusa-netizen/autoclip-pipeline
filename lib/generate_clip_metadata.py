@@ -290,6 +290,35 @@ def score_trend_alignment(hashtags, content_type="gaming", transcript_text=""):
     return min(100, 90 + hits * 2)
 
 
+
+# Real data 2026-12-02 (Metricool, @takekashgaming, Sep 1 - Dec 2): gaming
+# clips titled like "INSANE 🔥 5 hits, real audio-detected highlight. Follow
+# for more." sat flat at ~200-1,000 views across 20+ posts, while every
+# breakout (37.3K, 12.3K, 11.6K, 3.5K) opened with a specific claim about
+# what actually happens in the clip. Hype words alone are not a hook. These
+# flags cost the title 25 hook points each, so generate_clip_metadata_scored
+# keeps regenerating until it gets a title that names the real moment.
+_GENERIC_TEMPLATE_RES = [
+    (re.compile(r"\b\d+\s*(hits?|kills?|shots?)\b", re.I), "count_instead_of_moment"),
+    (re.compile(r"audio[- ]detected|\bhighlight\b|\bclip\s*#?\d+", re.I), "pipeline_label"),
+    (re.compile(r"follow for more", re.I), "filler_cta_in_title"),
+]
+_HYPE = {"insane", "crazy", "wild", "clean", "cracked", "unreal", "no way", "got him", "melted"}
+
+
+def generic_title_flags(title, transcript_text=""):
+    """List the reasons a title is a generic template rather than a hook about
+    this clip. Empty list = specific enough."""
+    t = (title or "").strip()
+    flags = [name for rx, name in _GENERIC_TEMPLATE_RES if rx.search(t)]
+    low = t.lower()
+    words = [w.strip(".,!?\"'").lower() for w in t.split()]
+    content = [w for w in words if len(w) > 3 and w not in _HYPE and w.isalpha()]
+    grounded = [w for w in content if w in (transcript_text or "").lower()]
+    if any(h in low for h in _HYPE) and len(content) < 3 and len(grounded) < 2:
+        flags.append("hype_word_without_specifics")
+    return flags
+
 def score_clip_metadata(metadata, transcript_text, game_name=None):
     import re as _re
 
@@ -320,6 +349,8 @@ def score_clip_metadata(metadata, transcript_text, game_name=None):
     hook_hits = sum(1 for s in hook_signals if s in title.lower())
     matched_hook_formulas = score_hook_formula(title)
     hook_ctr = min(100, 80 + hook_hits * 5 + len(matched_hook_formulas) * 6)
+    specificity_flags = generic_title_flags(title, transcript_text)
+    hook_ctr = max(0, hook_ctr - 25 * len(specificity_flags))
 
     platform_fit = 100
 
@@ -337,6 +368,7 @@ def score_clip_metadata(metadata, transcript_text, game_name=None):
         "platform_fit": platform_fit,
         "trend_alignment": trend_alignment,
         "hook_formulas_matched": matched_hook_formulas,
+        "specificity_flags": specificity_flags,
         "total": total,
     }
 
