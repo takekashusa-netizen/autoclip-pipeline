@@ -15,8 +15,10 @@ permissions:
   contents: read
   id-token: write   # lets the run ask GitHub for an identity token the site verifies
 
+# Each run claims one ticket (site engine-queue BATCH = 1), so runs can work side by side; a per-run group
+# keeps GitHub from cancelling queued runs. Free public-repo limit: 20 jobs at once.
 concurrency:
-  group: customer-job
+  group: customer-job-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
