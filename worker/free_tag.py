@@ -20,8 +20,8 @@ def filter_graph(W, H, D):
     end_at = max(0.0, D - 2.5)
     return (f"[1:v]scale={corner_w}:-1,format=rgba,colorchannelmixer=aa=0.85[c];"
             f"[2:v]scale={end_w}:-1,format=rgba[e];"
-            f"[0:v][c]overlay=x=W-w-{margin}:y={margin}[v1];"
-            f"[v1][e]overlay=x=(W-w)/2:y=H*0.72:enable='gte(t,{end_at:.2f})'[v]")
+            f"[0:v][c]overlay=x=W-w-{margin}:y={margin}:shortest=1[v1];"
+            f"[v1][e]overlay=x=(W-w)/2:y=H*0.72:shortest=1:enable='gte(t,{end_at:.2f})'[v]")
 
 def stamp(src):
     """Stamp one clip in place. Returns True on success; on any failure the clean clip is kept (never lose a delivery)."""
@@ -33,7 +33,7 @@ def stamp(src):
                "-loop", "1", "-i", str(ASSETS / "wm_free_corner.png"), "-loop", "1", "-i", str(ASSETS / "wm_free_end.png"),
                "-filter_complex", filter_graph(W, H, D), "-map", "[v]"]
         cmd += (["-map", "0:a", "-c:a", "copy"] if has_audio else [])
-        cmd += ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-shortest",
+        cmd += ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-shortest", "-t", f"{D:.3f}",
                 "-movflags", "+faststart", "-metadata", "comment=Clipped free at takekash.com", str(out)]
         subprocess.run(cmd, check=True, timeout=600)
         os.replace(out, src)
