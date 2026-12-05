@@ -94,7 +94,7 @@ def plan():
             if end - start < MIN_LEN and start > 0:      # fold a tiny tail into nothing
                 continue
             matrix.append({"vid": s["id"], "src": s["src"], "start": start, "end": end,
-                           "name": f"{s['id']}-{start // 60:04d}m"})
+                           "name": f"{s['id']}-{start // 60:04d}m", "title": s["title"][:80]})
     matrix = matrix[:MAX_CHUNKS]
     log(f"{len(streams)} stream(s), {len(matrix)} chunk(s)")
     for s in streams:
@@ -144,7 +144,7 @@ def clip(vid, start, end, url=None):
     if r.returncode != 0 or not os.path.exists(src):
         sys.exit(f"{job}: download failed")
     ok, why = audio_ok(src)
-    summary = {"job": job, "vid": vid, "start": start, "end": end, "audio": why}
+    summary = {"job": job, "vid": vid, "start": start, "end": end, "audio": why, "title": os.environ.get("STREAM_TITLE", "")[:80]}
     if not ok:
         log(f"{job}: SKIPPED, {why}")
         summary["clips"] = 0
@@ -182,11 +182,45 @@ def _write_summary(s):
             f.write(f"| {s['job']} | {s['audio']} | {s.get('clips', 0)} |\n")
 
 
+def publish(art_dir):
+    """Upload the newest clips to the bucket and hand them to takekash.com, which schedules them 3 a day with the
+    free-clips call to action (lib/autopost.cjs). The site dedupes by clip id, so re-runs are harmless."""
+    import glob, urllib.request
+    sys.path.insert(0, ROOT)
+    from worker.actions_customer_job import bucket, oidc_token
+    titles = {}
+    for sj in glob.glob(os.path.join(art_dir, "**", "*__summary.json"), recursive=True):
+        try:
+            s = json.load(open(sj)); titles[s["job"]] = s.get("title", "")
+        except Exception:
+            pass
+    files = sorted(glob.glob(os.path.join(art_dir, "**", "owner-*.final.mp4"), recursive=True))
+    files = files[-int(os.environ.get("PUBLISH_MAX", "18")):]
+    if not files:
+        log("publish: no clips this run"); return
+    s3, b = bucket(), os.environ["BUCKET_NAME"]
+    clips = []
+    for f in files:
+        name = os.path.basename(f); key = f"owner-clips/{name}"
+        s3.upload_file(f, b, key, ExtraArgs={"ContentType": "video/mp4"})
+        url = s3.generate_presigned_url("get_object", Params={"Bucket": b, "Key": key}, ExpiresIn=7 * 86400 - 3600)
+        print(f"::add-mask::{url}", flush=True)
+        job = name.split("__")[0]
+        clips.append({"contentId": name[:-len(".final.mp4")], "mediaUrl": url, "title": titles.get(job, "")})
+    site = os.environ.get("SITE_URL", "https://takekash.com").rstrip("/")
+    req = urllib.request.Request(f"{site}/api/engine-posts", data=json.dumps({"clips": clips}).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {oidc_token()}"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        log(f"publish: {r.read().decode()[:200]}")
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "local":
         local()
     elif len(sys.argv) >= 2 and sys.argv[1] == "plan":
         plan()
+    elif len(sys.argv) == 3 and sys.argv[1] == "publish":
+        publish(sys.argv[2])
     elif len(sys.argv) in (5, 6) and sys.argv[1] == "clip":
         clip(*sys.argv[2:])
     else:

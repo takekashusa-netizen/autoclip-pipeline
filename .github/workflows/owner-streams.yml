@@ -76,6 +76,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PIPELINE_WHISPER_MODEL: small
           PIPELINE_COOKIE_BROWSER: ""
+          STREAM_TITLE: ${{ matrix.title }}
         run: |
           echo "| chunk | audio | clips |" >> "$GITHUB_STEP_SUMMARY"
           echo "|---|---|---|" >> "$GITHUB_STEP_SUMMARY"
@@ -90,3 +91,31 @@ jobs:
             outputs/owner-*__summary.json
           if-no-files-found: ignore
           retention-days: 30
+
+  publish:
+    # Hand the new clips to takekash.com: scheduled 3 a day with the free-clips call to action (Admin Hub -> Social).
+    needs: clip
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: clips-*
+          path: art
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q boto3 cryptography
+      - name: Upload clips and schedule posts
+        env:
+          BUCKET_ENDPOINT: ${{ vars.BUCKET_ENDPOINT || 'https://t3.storageapi.dev' }}
+          BUCKET_NAME: ${{ vars.BUCKET_NAME || 'clip-downloads-x86xwmczwz' }}
+          BUCKET_REGION: ${{ vars.BUCKET_REGION || 'auto' }}
+          BUCKET_ACCESS_KEY_ID: ${{ secrets.BUCKET_ACCESS_KEY_ID }}
+          BUCKET_SECRET_ACCESS_KEY: ${{ secrets.BUCKET_SECRET_ACCESS_KEY }}
+        run: python worker/owner_streams.py publish art
