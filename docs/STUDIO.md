@@ -56,3 +56,26 @@ Brand ads use the same gate: `brandad.py brief.json OUT --plan` → `--approve` 
 ## Made by TakeKash
 Every clip the studio ships carries a small "Made by TakeKash" mark (studio/made_by.py), top-left inside the
 platform safe zone, as the last render step of every tier. Set STUDIO_NO_MARK=1 only for a white-label order.
+
+## Story videos (topic → storyboard JSON → MP4)
+`motion.py story` turns a topic into a narrated, animated explainer with no paid render services.
+1. **Director prompt** (`studio/motion/storyboard.py`, `SYSTEM_PROMPT`): Claude returns one JSON object only:
+   palette, `character_sheet` (exact traits/clothing/art style, copied into every character scene's
+   `image_prompt`), and scenes with `narration`, `visual` (title / bullets / stat / chart / quote / compare /
+   character), `image_prompt`, `camera_motion`, `duration_seconds`. Rules: hook ≤ 3 s and 4–8 words, then
+   10–15 words per scene (a cut every 4–5 s), CTA last, no competitor names. Model: `AI_MODEL_STORYBOARD`
+   (default via `lib/ai_router.py`).
+2. **Validation** normalises anything off-schema (unknown types/camera moves, missing chart data, bad colours)
+   and prints pacing notes, so the renderer never guesses.
+3. **Audio first** (`storyrender.py`): Kokoro voices each scene; each scene lasts exactly voice + 0.35 s.
+4. **Render**: per-frame PIL motion graphics + camera move + 3-word karaoke captions + progress bar + cut
+   flash, streamed into ffmpeg with the stitched voice (optional `--music` bed). 9:16, 16:9 or 1:1.
+```
+python3 motion.py story --topic "why one clipping tool beats six" --duration 30 --plan   # JSON + shot list + contact sheet
+python3 motion.py story --script motion_work/out/kash_tour/storyboard.json --name ep01   # edit the JSON, then render
+python3 motion.py story --script presets/story_example.json --aspect 16:9 --silent       # no voice, uses duration_seconds
+```
+Outputs go to `motion_work/out/<name>/` (storyboard.json, storyboard.md, contact.jpg, voice/, track.wav) and
+`motion_work/out/<name>.mp4`. A 30 s 9:16 video renders in about a minute on CPU. Character scenes use
+`motion_work/assets4/front.png` when present (from `motion.py assets`), otherwise a brand badge.
+`image_prompt` is kept in the JSON so an AI image step can be added later without changing the schema.

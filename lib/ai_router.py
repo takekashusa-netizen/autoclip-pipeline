@@ -16,6 +16,7 @@ TASK_MODEL_MAP = {
     "clip_vision": "claude-sonnet-5-5",        # what actually happens in one candidate clip
     "deep_video_reasoning": "claude-opus-5-5",
     "final_quality_review": "claude-opus-5-5",
+    "storyboard": "claude-sonnet-5-5",         # motion.py story: topic -> scene-by-scene JSON
 }
 DEFAULT_MODEL = os.environ.get("AI_MODEL_DEFAULT", "claude-sonnet-5-5")
 

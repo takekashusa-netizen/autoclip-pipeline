@@ -1,0 +1,14 @@
+{
+  "title": "One tool instead of six",
+  "aspect": "9:16",
+  "palette": {"bg": "#0E1114", "fg": "#F4F5F2", "accent": "#E8452F"},
+  "character_sheet": {"name": "Kash", "traits": "tall Black samurai, calm eyes, short locs", "clothing": "black lacquer armor, red scarf", "art_style": "bold cel-shaded anime, thick ink lines"},
+  "scenes": [
+    {"scene_number": 1, "narration": "You are paying for six tools.", "visual": {"type": "title", "headline": "Paying for six tools?"}, "image_prompt": "", "camera_motion": "push_in_fast", "duration_seconds": 3},
+    {"scene_number": 2, "narration": "Clipping, captions, dubbing, thumbnails, B-roll and posting, each with its own bill.", "visual": {"type": "bullets", "headline": "Your stack today", "items": ["Clipping", "Captions", "Dubbing", "Thumbnails"]}, "image_prompt": "", "camera_motion": "slow_zoom_in", "duration_seconds": 4.5},
+    {"scene_number": 3, "narration": "TakeKash does every step in one place, so a clip is ready in minutes.", "visual": {"type": "stat", "headline": "One pipeline", "value": "6 in 1", "label": "tools replaced"}, "image_prompt": "", "camera_motion": "slow_zoom_out", "duration_seconds": 4.5},
+    {"scene_number": 4, "narration": "Count the hand-offs: six apps means six uploads, exports and logins for every clip.", "visual": {"type": "chart", "headline": "Uploads per clip", "data": [{"label": "Separate tools", "value": 6}, {"label": "TakeKash", "value": 1}]}, "image_prompt": "", "camera_motion": "pan_up", "duration_seconds": 4.5},
+    {"scene_number": 5, "narration": "Stop stitching apps together. Upload once and let one pipeline handle everything.", "visual": {"type": "compare", "headline": "The switch", "items": ["Six logins, six bills", "One upload, done"]}, "image_prompt": "", "camera_motion": "static", "duration_seconds": 4.5},
+    {"scene_number": 6, "narration": "Try your first clips free today at takekash.com.", "visual": {"type": "character", "headline": "takekash.com"}, "image_prompt": "tall Black samurai, calm eyes, short locs, black lacquer armor, red scarf, bold cel-shaded anime, thick ink lines, pointing at viewer", "camera_motion": "slow_zoom_in", "duration_seconds": 4}
+  ]
+}

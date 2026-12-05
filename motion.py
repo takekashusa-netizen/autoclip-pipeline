@@ -8,6 +8,8 @@
   python3 motion.py preview                                           # 10 frames -> motion_work/out/preview.jpg
   python3 motion.py render  [--name kash_tour]                        # full 9:16 video with sound
   python3 motion.py make    SHEET.png ART.png [--preset ...]          # everything, in order
+  python3 motion.py story   --topic "..." [--duration 30] [--aspect 9:16]  # Claude storyboard JSON -> voiced, animated MP4
+  python3 motion.py story   --script board.json [--silent] [--plan]   # render a saved/hand-written storyboard (--plan: JSON+shot list+contact sheet only)
 
 Models download once from GitHub (Kokoro voice: Apache-2.0, Real-ESRGAN anime: BSD-3) into motion_work/models.
 Work files (art, voice, renders) stay in motion_work/ and are git-ignored.
@@ -22,11 +24,21 @@ def sh(*a): subprocess.run([sys.executable, *a], cwd=MOT, check=True)
 
 def main():
     p = argparse.ArgumentParser(description='TakeKash Motion Studio')
-    p.add_argument('cmd', choices=['assets', 'poster', 'voice', 'score', 'preview', 'render', 'seo', 'make'])
+    p.add_argument('cmd', choices=['assets', 'poster', 'voice', 'score', 'preview', 'render', 'seo', 'make', 'story'])
     p.add_argument('files', nargs='*')
     p.add_argument('--preset', default=os.path.join(HERE, 'presets', 'kash.json'))
     p.add_argument('--name', default='kash_tour')
+    p.add_argument('--topic', help='story: what the video is about')
+    p.add_argument('--duration', type=float, default=30, help='story: target seconds')
+    p.add_argument('--aspect', default='9:16', choices=['9:16', '16:9', '1:1'])
+    p.add_argument('--script', help='story: storyboard JSON to render instead of asking Claude')
+    p.add_argument('--brand', default='', help='story: extra brand notes for the director prompt')
+    p.add_argument('--music', help='story: optional music bed (wav/flac), mixed low under the voice')
+    p.add_argument('--silent', action='store_true', help='story: no voice; use each scene duration_seconds')
+    p.add_argument('--plan', action='store_true', help='story: stop after storyboard + shot list + contact sheet')
     a = p.parse_args()
+    if a.cmd == 'story':
+        return story(a)
     P = json.load(open(a.preset))
     if a.cmd in ('assets', 'make'):
         import extract
@@ -71,6 +83,28 @@ def main():
             md.append("**Description:**\n" + d['description'])
             if d.get('tags'): md.append("**Tags:** " + ', '.join(d['tags']))
         open(base + '.md', 'w').write('\n\n'.join(md)); print(base + '.md')
+
+def story(a):
+    import storyboard as SB, storyrender as SR
+    if a.script:
+        sb = SB.load(a.script)
+    elif a.topic:
+        sb = SB.generate(a.topic, a.duration, a.aspect, a.brand)
+    else:
+        sys.exit('story needs --topic or --script')
+    if a.aspect and not a.script: sb['aspect'] = a.aspect
+    sb, warn = SB.validate(sb)
+    for w in warn: print('note:', w)
+    work = os.path.join(config.OUT, a.name)
+    os.makedirs(work, exist_ok=True)
+    json.dump(sb, open(os.path.join(work, 'storyboard.json'), 'w'), indent=1, ensure_ascii=False)
+    open(os.path.join(work, 'storyboard.md'), 'w').write(SB.to_markdown(sb))
+    print(SR.contact_sheet(sb, os.path.join(work, 'contact.jpg')))
+    if a.plan:
+        print(os.path.join(work, 'storyboard.md')); return
+    res = SR.render(sb, os.path.join(config.OUT, a.name + '.mp4'), work, use_voice=not a.silent, music=a.music)
+    print(json.dumps(res, indent=1))
+
 
 if __name__ == '__main__':
     main()

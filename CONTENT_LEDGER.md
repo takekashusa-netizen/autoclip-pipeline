@@ -1987,3 +1987,15 @@ Status: 3 fixes now pending commit approval together — kick.com streamlink
 fallback (`lib/fetch_url.py`), go.sh's silent-launch-failure bug (`go.sh`), and
 this preflight.py false-requirement fix. All backed up before patching, all
 syntax-verified. None yet run end-to-end successfully on this Mac.
+
+## 2026-12-05 — Story videos: structured storyboard JSON → local render (motion.py story)
+
+Owner asked for a "master prompt → scene-by-scene JSON → render engine" pipeline and picked: extend the
+existing Motion Studio (Python, local) with local motion graphics (no AI image calls).
+Decision: Claude writes a strict storyboard JSON (director system prompt with pacing, character-lock and
+schema rules); a validator normalises it; Kokoro voices every scene first and scene length follows the
+measured audio; PIL draws seven visual types with camera moves and karaoke captions; ffmpeg muxes 9:16/16:9/1:1.
+Rejected: Remotion (second stack to maintain; company license needed above 3 employees), Make + Shotstack +
+hosted TTS/image APIs (paid per video, and the studio already renders locally).
+Verified: 30 s voiced 9:16 sample renders in ~75 s on a 4-core cloud CPU; 8 new tests pass
+(validation, JSON parsing, mocked Claude call, audio-first timing, every visual type in 3 aspects, silent end-to-end render).
