@@ -215,6 +215,10 @@ def run_ticket(body):
             except Exception as e:
                 log(f"pipeline crashed: {type(e).__name__}")
                 files = []
+        if files and t.get("wm"):                       # free-trial job: tag clips so every repost advertises takekash.com
+            from worker import free_tag
+            tagged = sum(free_tag.stamp(f) for f in files)
+            log(f"free tag on {tagged}/{len(files)} clip(s)")
         delivered = len(files)
         progress(cbk, jid, "clipped" if files else "note", f"{delivered} clip(s)" if files else "pipeline produced no clips")
         if files:
