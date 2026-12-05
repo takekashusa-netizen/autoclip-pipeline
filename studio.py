@@ -60,6 +60,9 @@ def cmd_signals(a):
     elif a.chat_url:
         chat = chat_moments.fetch_and_detect(a.chat_url)
     game = None
+    if a.game == "auto":
+        a.game = game_events.auto_profile(a.job)
+        print(f"[signals] game profile: {a.game}", file=sys.stderr)
     if video and a.game != "none":
         regions = dict(game_events.parse_region(r) for r in (a.region or []))
         game = game_events.detect(video, a.game, a.player, fps=a.fps, regions=regions or None)
@@ -221,7 +224,7 @@ def main():
     s = sp.add_parser("signals")
     s.add_argument("--job")
     s.add_argument("--video")
-    s.add_argument("--game", default="generic", choices=list(game_events.PROFILES) + ["none"])
+    s.add_argument("--game", default="generic", choices=list(game_events.PROFILES) + ["none", "auto"])
     s.add_argument("--player", default=os.environ.get("STUDIO_PLAYER", "GtaxZombies"))
     s.add_argument("--chat")
     s.add_argument("--chat-url")

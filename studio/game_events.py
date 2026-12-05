@@ -66,6 +66,40 @@ WEIGHT = {"win": 40, "game_winner": 40, "squad_wipe": 28, "and_one": 15, "dunk":
           "headshot": 8, "three": 8, "game_end": 8, "knock": 6}
 
 
+# Which HUD profile fits a stream, from its title / transcript-detected game. Order matters: first match wins.
+GAME_NAMES = [
+    (r"apex", "apex"),
+    (r"warzone|call\s*of\s*duty|modern\s*warfare|black\s*ops|\bmw\s?[2-4]\b|\bcod\b|resurgence|\bbr\b.*\bcod\b", "warzone"),
+    (r"nba\s*2k|\b2k2\d\b|mycareer|\bthe\s+park\b", "nba2k"),
+]
+
+
+def profile_for(*texts):
+    """First game profile named in any of the texts (titles, detected game names); "generic" if none."""
+    for t in texts:
+        low = str(t or "").lower()
+        for pat, prof in GAME_NAMES:
+            if re.search(pat, low):
+                return prof
+    return "generic"
+
+
+def auto_profile(job=None, title=None):
+    """--game auto: stream title (STREAM_TITLE / source_url.json) first, then the transcript-wide game detection."""
+    texts = [title, os.environ.get("STREAM_TITLE", "")]
+    if job:
+        try:
+            root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            meta = os.path.join(root, "projects", job, "raw", "source_url.json")
+            if os.path.exists(meta):
+                texts.append(json.load(open(meta)).get("source_title", ""))
+            import doctor  # noqa: E402  (repo root is on sys.path via studio.py)
+            texts.append(doctor.determine_video_game(job) or "")
+        except Exception:
+            pass
+    return profile_for(*texts)
+
+
 def _need_tesseract():
     if not shutil.which("tesseract"):
         raise StudioError("tesseract not installed — Mac: brew install tesseract")
