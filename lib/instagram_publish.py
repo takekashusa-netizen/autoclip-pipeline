@@ -26,12 +26,13 @@ Setup (you do this part):
      export INSTAGRAM_USER_ID="..."   (the ig-user-id, not your username)
 
 Real constraints baked into this code, not glossed over:
-- Reels are capped at 90 seconds via the API for most accounts, even
-  though the app itself allows longer — a real, current limit checked
-  here before ever calling the API
-- Hard limit of 25 published posts per 24 hours per account (Meta's
-  own documented cap) — not enforced here (this file publishes one
-  video per call), but worth knowing if you're calling this in a loop
+- Reels via the API: 3 seconds minimum, 15 minutes maximum (Meta's IG
+  User Media reference, checked Dec 2026; the old 90-second cap no
+  longer applies). Checked here before ever calling the API. Reels over
+  3 minutes publish fine but are not recommended to non-followers, so
+  a warning is printed for those.
+- Daily publishing cap per account: query GET /<IG_ID>/content_publishing_limit
+  for the live number before calling this in a loop.
 - Publishing is asynchronous — the container must reach FINISHED
   before you can publish it, and this polls for that rather than
   assuming success right after creation
@@ -42,7 +43,9 @@ import time
 import requests
 
 API_BASE = "https://graph.facebook.com/v22.0"
-MAX_REELS_DURATION_SEC = 90  # real, current API limit — checked before calling, not discovered via a rejected request
+MAX_REELS_DURATION_SEC = 900  # Meta IG User Media reference (Dec 2026): Reels 3 s to 15 min via the API
+MIN_REELS_DURATION_SEC = 3
+REACH_REELS_DURATION_SEC = 180  # longer Reels publish but are not recommended to non-followers
 
 
 def _get_credentials():
@@ -57,11 +60,9 @@ def _get_credentials():
 
 
 def _check_duration(video_path, timeout_sec=30):
-    """Real check before ever calling the API — Instagram accepts up to
-    15 minutes technically, but only 5-90 seconds is eligible to appear
-    as an actual Reel; anything longer silently publishes as a regular
-    video post instead, which is a real, surprising failure mode worth
-    catching up front rather than discovering after upload."""
+    """Pre-flight duration check (ffprobe) so an out-of-range video is
+    caught before upload, not after: the API takes Reels from 3 seconds
+    to 15 minutes."""
     import subprocess
     try:
         result = subprocess.run(
@@ -84,12 +85,14 @@ def publish_reel(video_url, caption, video_path_for_duration_check=None, timeout
 
     if video_path_for_duration_check and os.path.exists(video_path_for_duration_check):
         duration = _check_duration(video_path_for_duration_check)
-        if duration and duration > MAX_REELS_DURATION_SEC:
+        if duration and not (MIN_REELS_DURATION_SEC <= duration <= MAX_REELS_DURATION_SEC):
             raise ValueError(
-                f"video is {duration:.0f}s — Instagram's Reels API caps at "
-                f"{MAX_REELS_DURATION_SEC}s for most accounts; a longer video "
-                f"would silently publish as a regular post instead of a Reel"
+                f"video is {duration:.0f}s; Instagram's Reels API accepts "
+                f"{MIN_REELS_DURATION_SEC}s to {MAX_REELS_DURATION_SEC // 60} minutes"
             )
+        if duration and duration > REACH_REELS_DURATION_SEC:
+            print(f"note: {duration:.0f}s Reel will publish, but Reels over 3 minutes "
+                  f"are not recommended to non-followers", flush=True)
 
     create_resp = requests.post(
         f"{API_BASE}/{user_id}/media",
