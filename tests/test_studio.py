@@ -241,3 +241,16 @@ def test_cli_run_premium(media):
     assert c1["final"].endswith(".final.mp4") and c1["steps"]["made_by"].get("out")          # every clip ships "Made by TakeKash"
     assert c1["steps"]["split_layout"].get("out", "").endswith(".split.mp4") and "hook_first" in c1["steps"] and "brand_safe" in c1["steps"]
     assert os.path.exists(os.path.join(media["dir"], "studio", "compilation.mp4"))
+
+
+def test_game_profile_auto_from_titles(monkeypatch):
+    monkeypatch.delenv("STREAM_TITLE", raising=False)
+    assert game_events.profile_for("Warzone wins only | !join") == "warzone"
+    assert game_events.profile_for("MW4 ranked grind") == "warzone"
+    assert game_events.profile_for("Call of Duty: Black Ops night") == "warzone"
+    assert game_events.profile_for("Apex Legends ranked") == "apex"
+    assert game_events.profile_for("NBA 2K27 MyCareer") == "nba2k"
+    assert game_events.profile_for("Just chatting", None, "") == "generic"
+    assert game_events.profile_for("", "Apex Legends") == "apex"   # detected game name as fallback
+    monkeypatch.setenv("STREAM_TITLE", "late night 2k27 park")
+    assert game_events.auto_profile() == "nba2k"

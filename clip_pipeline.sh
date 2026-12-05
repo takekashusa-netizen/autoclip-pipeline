@@ -95,6 +95,14 @@ if [[ "${clip_length_set:-false}" != true ]]; then
   esac
 fi
 
+# Game-aware highlights: gaming jobs read the HUD (kill feed, wins, squad wipes, 2K scoring) by default,
+# with the game picked from the stream title / transcript. STUDIO_GAME=none turns it off; --game X forces one.
+if [[ -z "$studio_game" ]]; then
+  studio_game="${STUDIO_GAME:-}"
+  [[ -z "$studio_game" && "$content_type" == "gaming" ]] && studio_game=auto
+fi
+[[ "$studio_game" == "none" ]] && studio_game=""
+
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
 
 report_web_status() {

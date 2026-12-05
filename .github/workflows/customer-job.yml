@@ -80,4 +80,5 @@ jobs:
           CUSTOMER_FORMAT: short-tiktok-raw
           CUSTOMER_CLIP_LENGTH: "45"
           CUSTOMER_ENGINE: ${{ vars.CUSTOMER_ENGINE || 'classic' }}
+          STUDIO_PLAYER: ""   # customers' kill-feed names aren't known; banners (wins, wipes, knocks) still count
         run: python worker/actions_customer_job.py
