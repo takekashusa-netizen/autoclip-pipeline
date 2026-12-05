@@ -7,6 +7,11 @@
 
 Usage:
   python3 export_formats.py SOURCE.mp4 clips.json [--out exports] [--formats 9x16,1x1,16x9]
+                            [--watermark assets/gtax_zombies_watermark.png]
+
+Output is always logo-free (<name>_<fmt>.mp4): TikTok API posts must carry no
+watermark, logo, link or promo text. --watermark also writes
+<name>_<fmt>.branded.mp4 with the logo top right, for Metricool and manual posts.
 
 clips.json is a list of the moments your pipeline already picked:
   [{"name": "clip1", "start": 12.5, "end": 41.0, "srt": "captions/clip1.srt"}]
@@ -220,13 +225,33 @@ def export(src, clip, fmt, outdir, work, W, H, audio):
     return out
 
 
+def brand(clean, logo):
+    """Logo top right, 4% inset, sized to 14% of the frame width (so 9:16, 1:1 and
+    16:9 all read the same). Writes <clip>_<fmt>.branded.mp4 next to the clean file."""
+    clean = pathlib.Path(clean)
+    out = clean.with_name(clean.stem + ".branded.mp4")
+    vf = ("[1:v][0:v]scale2ref=w=iw*0.14:h=ow/mdar[lg][base];"
+          "[base][lg]overlay=W-w-W*0.04:H*0.04[v]")
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(clean), "-i", str(logo),
+           "-filter_complex", vf, "-map", "[v]", "-map", "0:a?", "-c:a", "copy",
+           "-c:v", "libx264", "-crf", "19", "-preset", "medium", "-pix_fmt", "yuv420p",
+           "-movflags", "+faststart", str(out)]
+    subprocess.run(cmd, check=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source")
     ap.add_argument("clips")
     ap.add_argument("--out", default="exports")
     ap.add_argument("--formats", default="9x16,1x1,16x9")
+    ap.add_argument("--watermark", metavar="PNG",
+                    help="also write a .branded.mp4 copy with this logo (clean copy is always kept)")
     a = ap.parse_args()
+    logo = pathlib.Path(a.watermark).resolve() if a.watermark else None
+    if logo and not logo.is_file():
+        sys.exit(f"Missing watermark image: {logo}")
     fmts = [x.strip() for x in a.formats.split(",")]
     bad = [x for x in fmts if x not in FORMATS]
     if bad:
@@ -245,7 +270,10 @@ def main():
                     sys.exit(f"Missing captions file: {srt}")
                 shutil.copy(srt, pathlib.Path(work) / "c.srt")
             for fmt in fmts:
-                print("exported:", export(src, clip, fmt, a.out, work, W, H, audio))
+                out = export(src, clip, fmt, a.out, work, W, H, audio)
+                print("exported:", out)
+                if logo:
+                    print("branded:", brand(out, logo))
 
 
 if __name__ == "__main__":
