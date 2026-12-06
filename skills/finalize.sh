@@ -36,7 +36,13 @@ mkdir -p "${PIPELINE_ROOT}/outputs"
 # Instagram-bound clips can still keep it since Instagram has no such
 # restriction.
 watermark="${PIPELINE_ROOT}/assets/gtax_zombies_watermark.png"
+clean="${PIPELINE_ROOT}/outputs/${job}.clean.mp4"
 if [[ -f "$watermark" && "${NO_WATERMARK:-0}" != "1" ]]; then
+  # Clean twin for API posting (TikTok Content Sharing Guidelines: no logo,
+  # link or promo text on API-posted videos). Plain copy of the pre-logo
+  # render, no re-encode. Named .clean.mp4 (not *.final.mp4) so nothing that
+  # globs finals double-counts it. lib/clean_export.py picks it for API posts.
+  cp "$src" "$clean"
   # Pilot fix (2026-09-16 pipeline-speed audit): a real job's timestamps
   # showed this single watermark re-encode taking ~66s — roughly as long
   # as every earlier step combined — because it was software-encoding
@@ -59,7 +65,9 @@ if [[ -f "$watermark" && "${NO_WATERMARK:-0}" != "1" ]]; then
   fi
 else
   cp "$src" "$dest"
+  rm -f "$clean"   # final is already clean; a stale twin would be ambiguous
 fi
 state_set "$job" "artifacts.final_output" "\"outputs/${job}.final.mp4\""
+[[ -f "$clean" ]] && state_set "$job" "artifacts.clean_output" "\"outputs/${job}.clean.mp4\""
 log "finalize: promoted $(basename "$src") -> outputs/${job}.final.mp4"
 progress_report "$job" "done"

@@ -263,6 +263,15 @@ def publish_video(video_path, title, description="", tags=None, mode=None,
         raise ValueError(f"TIKTOK_POST_MODE must be auto/direct/inbox, got {mode!r}")
     if not os.path.isfile(video_path):
         raise TikTokError(f"video not found: {video_path}", code="missing_file")
+    # TikTok rejects API posts that carry a logo/watermark: swap to the clean twin.
+    try:
+        from clean_export import clean_for_api, BrandedClipError
+    except ImportError:
+        from lib.clean_export import clean_for_api, BrandedClipError
+    try:
+        video_path = clean_for_api(video_path)
+    except BrandedClipError as e:
+        raise TikTokError(str(e), code="branded_clip")
 
     access_token = get_access_token()
     size = os.path.getsize(video_path)
