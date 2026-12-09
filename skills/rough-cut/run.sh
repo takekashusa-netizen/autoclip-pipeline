@@ -94,6 +94,10 @@ json.dump({'job': '${job}', 'keep': [], 'cut': []}, open('${out_dir}/edl.json', 
       # Now the full raw text always gets persisted to job.json too.
       state_set "$job" "error" "$(python3 -c "import json,sys; print(json.dumps(sys.argv[1][-2000:]))" "$result")"
       state_set "$job" "diagnosis" "$diagnosis"
+      # CI keeps no job.json, so an unknown error left nothing in the run log (owner-streams, 2026-12-07/08).
+      # Always print the tail of the raw error where the log can see it.
+      echo "rough-cut: raw error (last 40 lines):" >&2
+      printf '%s\n' "$result" | tail -40 >&2
       exit 1
     fi
     log "rough-cut: $result"
