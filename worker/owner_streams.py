@@ -12,6 +12,12 @@ shows real sound (mean > -50 dB and peak > -30 dB). Silent or audio-less chunks 
 reported, never clipped.
 
 Only the owner's channels are read (OWNER_CHANNELS below); nothing customer-related runs here.
+
+Run ledger (Actions only): owner-clips/.state.json in the clip bucket records every chunk already clipped or
+skipped, so the daily run only works on new stream time instead of re-clipping every past stream (which
+re-spent AI and runner minutes on the same videos). A chunk that fails is retried on later runs, at most
+MAX_TRIES times. Every run also writes owner-clips/last-run.json with each failed chunk and its reason, so
+failures can be read from the bucket without opening the Actions logs.
 """
 import json
 import os
@@ -28,6 +34,9 @@ OWNER_CHANNELS = [c for c in os.environ.get(
 CHUNK = int(os.environ.get("OWNER_CHUNK_SECONDS", "3600"))
 MIN_LEN = 120                  # ignore streams shorter than 2 minutes
 MAX_CHUNKS = 250               # GitHub matrix ceiling is 256
+MAX_TRIES = 3                  # a chunk that keeps failing stops being retried after this many runs
+STATE_KEY = "owner-clips/.state.json"
+REPORT_KEY = "owner-clips/last-run.json"
 VID_RE = re.compile(r"^[A-Za-z0-9_-]{6,40}$")
 
 
@@ -64,6 +73,36 @@ def local():
             json.dump(sorted(done), open(done_file, "w"))
 
 
+def chunk_key(vid, start, end):
+    # end is part of the key so a stream that was still growing gets its last chunk redone in full
+    return f"{vid}:{int(start)}:{int(end)}"
+
+
+def _bucket_ready():
+    return all(os.environ.get(k) for k in ("BUCKET_ENDPOINT", "BUCKET_NAME", "BUCKET_ACCESS_KEY_ID", "BUCKET_SECRET_ACCESS_KEY"))
+
+
+def load_state():
+    """{"done": [chunk keys], "fails": {chunk key: count}}; empty when the bucket is unreachable."""
+    empty = {"done": [], "fails": {}}
+    if not _bucket_ready():
+        return empty
+    try:
+        sys.path.insert(0, ROOT)
+        from worker.actions_customer_job import bucket
+        body = bucket().get_object(Bucket=os.environ["BUCKET_NAME"], Key=STATE_KEY)["Body"].read()
+        st = json.loads(body)
+        return {"done": list(st.get("done") or []), "fails": dict(st.get("fails") or {})}
+    except Exception as e:  # first run, or bucket hiccup: plan everything rather than nothing
+        log(f"state not loaded ({type(e).__name__}); planning all chunks")
+        return empty
+
+
+def _put_json(s3, key, obj):
+    s3.put_object(Bucket=os.environ["BUCKET_NAME"], Key=key, Body=json.dumps(obj, indent=1).encode(),
+                  ContentType="application/json")
+
+
 def list_streams():
     out = []
     for ch in OWNER_CHANNELS:
@@ -87,16 +126,27 @@ def plan():
     if only:
         keep = {v.strip() for v in only.split(",")}
         streams = [s for s in streams if s["id"] in keep]
-    matrix = []
+    state = load_state() if not only else {"done": [], "fails": {}}   # a manual re-run of named videos redoes them
+    done, fails = set(state["done"]), state["fails"]
+    matrix, skipped_done, gave_up = [], 0, []
     for s in streams:
         for start in range(0, s["duration"], CHUNK):
             end = min(start + CHUNK, s["duration"])
             if end - start < MIN_LEN and start > 0:      # fold a tiny tail into nothing
                 continue
+            key = chunk_key(s["id"], start, end)
+            if key in done:
+                skipped_done += 1
+                continue
+            if fails.get(key, 0) >= MAX_TRIES:
+                gave_up.append(key)
+                continue
             matrix.append({"vid": s["id"], "src": s["src"], "start": start, "end": end,
                            "name": f"{s['id']}-{start // 60:04d}m", "title": s["title"][:80]})
     matrix = matrix[:MAX_CHUNKS]
-    log(f"{len(streams)} stream(s), {len(matrix)} chunk(s)")
+    log(f"{len(streams)} stream(s), {len(matrix)} new chunk(s), {skipped_done} already done, {len(gave_up)} given up after {MAX_TRIES} failures")
+    for k in gave_up:
+        log(f"  gave up: {k}")
     for s in streams:
         log(f"  {s['id']}  {s['duration'] // 60} min  {s['title']}")
     payload = json.dumps({"include": matrix})
@@ -138,16 +188,20 @@ def clip(vid, start, end, url=None):
     if not re.match(r"^https://(www\.)?(twitch\.tv|kick\.com|youtube\.com)/", url):
         sys.exit("unsupported source")
     log(f"{job}: downloading {start // 60}-{end // 60} min")
+    summary = {"job": job, "vid": vid, "start": start, "end": end, "key": chunk_key(vid, start, end),
+               "audio": "", "title": os.environ.get("STREAM_TITLE", "")[:80], "status": "failed", "reason": ""}
     r = ytdlp("-f", "bv*[height<=1080]+ba/b[height<=1080]/b", "--merge-output-format", "mp4",
               "--download-sections", f"*{start}-{end}", "--force-keyframes-at-cuts",
-              "-o", src, url, capture=False)
+              "-o", src, url)
     if r.returncode != 0 or not os.path.exists(src):
-        sys.exit(f"{job}: download failed")
+        tail = ((r.stderr or "") + (r.stdout or "")).strip()[-400:]
+        _fail(summary, f"download failed (yt-dlp exit {r.returncode}): {tail}")
     ok, why = audio_ok(src)
-    summary = {"job": job, "vid": vid, "start": start, "end": end, "audio": why, "title": os.environ.get("STREAM_TITLE", "")[:80]}
+    summary["audio"] = why
     if not ok:
         log(f"{job}: SKIPPED, {why}")
         summary["clips"] = 0
+        summary["status"] = "skipped"
         _write_summary(summary)
         return
     log(f"{job}: {why}; clipping")
@@ -157,12 +211,14 @@ def clip(vid, start, end, url=None):
             "--clip-count", os.environ.get("OWNER_CLIPS_PER_HOUR", "6"),
             "--bonus-clips", os.environ.get("OWNER_BONUS_CLIPS", "4"),
             "--content-type", "gaming"]
-    p = subprocess.run(args, cwd=ROOT)
+    p = subprocess.run(args, cwd=ROOT, stderr=subprocess.PIPE, text=True)
+    if p.stderr:
+        sys.stderr.write(p.stderr)          # keep the full error in the job log as before
     files = sorted(f for f in os.listdir(OUTPUTS) if f.startswith(job + "__") and f.endswith(".final.mp4"))
     summary["clips"] = len(files)
     if p.returncode != 0 and not files:
-        _write_summary(summary)
-        sys.exit(f"{job}: pipeline failed")
+        _fail(summary, f"clip pipeline exit {p.returncode}: {(p.stderr or '').strip()[-400:]}")
+    summary["status"] = "ok"
     # keep titles/captions next to each clip if the pipeline wrote them
     for f in os.listdir(OUTPUTS):
         if f.startswith(job + "__") and not f.endswith(".final.mp4") and f.endswith((".json", ".txt", ".srt")):
@@ -172,6 +228,15 @@ def clip(vid, start, end, url=None):
     shutil.rmtree(os.path.join(PROJECTS, job, "raw"), ignore_errors=True)
 
 
+def _fail(summary, reason):
+    summary["status"], summary["reason"] = "failed", reason
+    summary.setdefault("clips", 0)
+    _write_summary(summary)
+    one_line = reason.replace("\n", " | ")[:300]
+    print(f"::error title={summary['job']}::{one_line}", flush=True)
+    sys.exit(f"{summary['job']}: {one_line}")
+
+
 def _write_summary(s):
     os.makedirs(OUTPUTS, exist_ok=True)
     with open(os.path.join(OUTPUTS, f"{s['job']}__summary.json"), "w") as f:
@@ -179,7 +244,8 @@ def _write_summary(s):
     step = os.environ.get("GITHUB_STEP_SUMMARY")
     if step:
         with open(step, "a") as f:
-            f.write(f"| {s['job']} | {s['audio']} | {s.get('clips', 0)} |\n")
+            note = s.get("audio") or s.get("reason", "")[:120].replace("|", "/").replace("\n", " ")
+            f.write(f"| {s['job']} | {note} | {s.get('clips', 0)} |\n")
 
 
 def publish(art_dir):
@@ -188,17 +254,29 @@ def publish(art_dir):
     import glob, urllib.request
     sys.path.insert(0, ROOT)
     from worker.actions_customer_job import bucket, oidc_token
-    titles = {}
+    titles, summaries = {}, []
     for sj in glob.glob(os.path.join(art_dir, "**", "*__summary.json"), recursive=True):
         try:
-            s = json.load(open(sj)); titles[s["job"]] = s.get("title", "")
+            s = json.load(open(sj)); titles[s["job"]] = s.get("title", ""); summaries.append(s)
         except Exception:
             pass
+    # a chunk that was planned but left no summary timed out or crashed before reporting: count it as a failure
+    seen = {s.get("key") for s in summaries}
+    try:
+        planned = json.loads(os.environ.get("PLANNED_MATRIX") or "{}").get("include") or []
+    except ValueError:
+        planned = []
+    for m in planned:
+        key = chunk_key(m["vid"], m["start"], m["end"])
+        if key not in seen:
+            summaries.append({"key": key, "job": m.get("name"), "status": "failed",
+                              "reason": "no result: the job timed out, was cancelled or crashed before reporting"})
+    s3, b = bucket(), os.environ["BUCKET_NAME"]
+    record_run(s3, summaries)
     files = sorted(glob.glob(os.path.join(art_dir, "**", "owner-*.final.mp4"), recursive=True))
     files = files[-int(os.environ.get("PUBLISH_MAX", "18")):]
     if not files:
         log("publish: no clips this run"); return
-    s3, b = bucket(), os.environ["BUCKET_NAME"]
     clips = []
     for f in files:
         name = os.path.basename(f); key = f"owner-clips/{name}"
@@ -212,6 +290,35 @@ def publish(art_dir):
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {oidc_token()}"})
     with urllib.request.urlopen(req, timeout=60) as r:
         log(f"publish: {r.read().decode()[:200]}")
+
+
+def merge_state(state, summaries):
+    """Fold one run's chunk summaries into the saved state. Pure, so it is unit-tested."""
+    done, fails = set(state.get("done") or []), dict(state.get("fails") or {})
+    failed = []
+    for s in summaries:
+        key = s.get("key")
+        if not key:
+            continue
+        if s.get("status") in ("ok", "skipped"):
+            done.add(key); fails.pop(key, None)
+        else:
+            fails[key] = fails.get(key, 0) + 1
+            failed.append({"chunk": key, "job": s.get("job"), "tries": fails[key], "reason": s.get("reason", "")})
+    return {"done": sorted(done), "fails": fails}, failed
+
+
+def record_run(s3, summaries):
+    import datetime
+    state, failed = merge_state(load_state(), summaries)
+    _put_json(s3, STATE_KEY, state)
+    counts = {k: sum(1 for s in summaries if s.get("status") == k) for k in ("ok", "skipped", "failed")}
+    report = {"run_id": os.environ.get("GITHUB_RUN_ID", ""), "finished": datetime.datetime.utcnow().isoformat() + "Z",
+              "chunks": counts, "failed": failed, "done_total": len(state["done"])}
+    _put_json(s3, REPORT_KEY, report)
+    log(f"run ledger: {counts}, {len(state['done'])} chunk(s) done in total")
+    for f in failed:
+        log(f"  failed {f['chunk']} (try {f['tries']}): {f['reason'][:200]}")
 
 
 if __name__ == "__main__":
