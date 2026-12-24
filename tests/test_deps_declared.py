@@ -8,7 +8,7 @@ PKG = {"cv2": "opencv-python-headless", "PIL": "pillow", "onnxruntime": "onnxrun
        "multipart": "python-multipart", "skimage": "scikit-image", "sklearn": "scikit-learn"}
 OPTIONAL = {"anthropic", "openai", "whisper", "faster_whisper", "torch", "kokoro_onnx", "googleapiclient", "google",
             "redis", "celery", "playwright", "boto3", "tesserocr", "matplotlib",
-            "yt_dlp", "google_auth_oauthlib", "stripe"}   # imported lazily, guarded with try
+            "yt_dlp", "google_auth_oauthlib", "stripe", "qwen_tts"}   # imported lazily, guarded with try
 
 
 def _local_names():
