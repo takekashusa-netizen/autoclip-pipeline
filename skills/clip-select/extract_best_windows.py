@@ -67,13 +67,20 @@ def _watermark_available():
     return os.path.exists(WATERMARK_PATH)
 
 
-def _build_extract_filter(vertical, watermark):
+def _build_extract_filter(vertical, watermark, talker_filter=None):
     """Single-pass filter graph: crop/scale (vertical mode) plus an
     optional logo overlay, combined so watermarking never costs a
     separate ffmpeg re-encode pass -- real constraint on this pipeline
     is a hard per-call time budget, and a third full pass per window
-    would have blown it on real ~300s windows."""
-    if vertical:
+    would have blown it on real ~300s windows.
+
+    talker_filter, when given, is the talker-following crop from
+    export_formats.talker_crop (a sendcmd-driven crop that cuts to the
+    active speaker and pans only when they move). Without it, vertical
+    mode uses the static centre crop."""
+    if vertical and talker_filter:
+        base = f"[0:v]{talker_filter},scale=1080:1920[base]"
+    elif vertical:
         base = ("[0:v]crop='min(iw,ih*1080/1920)':'min(ih,iw*1920/1080)',"
                  "scale=1080:1920[base]")
     else:
@@ -83,6 +90,59 @@ def _build_extract_filter(vertical, watermark):
         comp = ";[base][wm]overlay=W-w-30:30:format=auto[outv]"
         return base + wm + comp
     return base + ";[base]null[outv]"
+
+
+def _extract_cmd(rough_cut_video, w, duration, out_path, vertical, watermark_on, talker, log_args=()):
+    """ffmpeg command for one window: input seek, optional logo input,
+    then the single-pass filter graph from _build_extract_filter."""
+    cmd = ["ffmpeg", "-nostdin", "-y", "-ss", str(w["start"]), "-i", rough_cut_video]
+    if watermark_on:
+        cmd += ["-loop", "1", "-i", WATERMARK_PATH]
+    cmd += ["-t", str(duration),
+            "-filter_complex", _build_extract_filter(vertical, watermark_on, talker),
+            "-map", "[outv]", "-map", "0:a?",
+            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+            "-color_range", "tv", "-c:a", "aac", out_path, *log_args]
+    return cmd
+
+
+def _encode_window(run, rough_cut_video, w, duration, out_path, vertical, talker_on, tag, log_args=()):
+    """Cut, crop/scale and watermark one window in one ffmpeg pass, run via run(cmd).
+
+    Vertical windows follow the talker (export_formats.talker_crop) when talker_on is set.
+    If the tracker finds no face, the static centre crop is used. If tracking or the
+    talker-framed encode fails, the same window is re-encoded with the static centre
+    crop, so one bad window never costs the batch."""
+    import shutil
+    import tempfile
+    watermark_on = _watermark_available()
+    work, talker = None, None
+    if vertical and talker_on:
+        work = tempfile.mkdtemp(prefix="talker_")
+        try:
+            root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            if root not in sys.path:
+                sys.path.insert(0, root)
+            import export_formats
+            talker = export_formats.talker_crop(
+                rough_cut_video, w["start"], w["end"], 9 / 16, os.path.join(work, "framing.cmd"))
+            print(f"{tag}: " + ("talker-tracked framing" if talker else
+                                "no face found, static centre crop"), file=sys.stderr)
+        except Exception as e:
+            print(f"{tag}: talker tracking failed, static centre crop: {e}", file=sys.stderr)
+            talker = None
+    try:
+        try:
+            run(_extract_cmd(rough_cut_video, w, duration, out_path, vertical, watermark_on, talker, log_args))
+        except Exception as e:
+            if talker is None:
+                raise
+            print(f"{tag}: talker-framed encode failed, re-encoding with static centre crop: {e}",
+                  file=sys.stderr)
+            run(_extract_cmd(rough_cut_video, w, duration, out_path, vertical, watermark_on, None, log_args))
+    finally:
+        if work:
+            shutil.rmtree(work, ignore_errors=True)
 
 
 def _get_srt_path(job_prefix, window_index, windows_json_path=None):
@@ -124,6 +184,8 @@ from render import run_ffmpeg as _run_ffmpeg_extract  # noqa: E402
 def main():
     rough_cut_video, windows_json_path, out_dir, job_prefix = sys.argv[1:5]
     vertical = "--vertical" in sys.argv[5:]
+    # Vertical windows follow the talker by default; --static-crop keeps the old centre crop.
+    talker_on = vertical and "--static-crop" not in sys.argv[5:]
     auto_queue = "--auto-queue" in sys.argv[5:]
     _pipeline_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     _kept_segments = []
@@ -203,17 +265,9 @@ def main():
                 # though its own output was already sitting there valid.
                 # Reuse it when it's real, not just present.
                 if not (os.path.exists(extracted_path) and _is_valid_mp4(extracted_path)):
-                    watermark_on = _watermark_available()
-                    extract_cmd = ["ffmpeg", "-nostdin", "-y",
-                                   "-ss", str(w["start"]), "-i", rough_cut_video]
-                    if watermark_on:
-                        extract_cmd += ["-loop", "1", "-i", WATERMARK_PATH]
-                    extract_cmd += ["-t", str(duration),
-                                     "-filter_complex", _build_extract_filter(vertical, watermark_on),
-                                     "-map", "[outv]", "-map", "0:a?",
-                                     "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-                                     "-color_range", "tv", "-c:a", "aac", extracted_path]
-                    _run_ffmpeg_extract(extract_cmd, timeout_sec=max(120, int(duration * 3)))
+                    _encode_window(lambda c: _run_ffmpeg_extract(c, timeout_sec=max(120, int(duration * 3))),
+                                   rough_cut_video, w, duration, extracted_path, vertical, talker_on,
+                                   f"window{i+1:02d}")
 
                 # Real, permanent default now: bold tilted phrase-level
                 # captions with real word-by-word purple highlighting,
@@ -247,17 +301,8 @@ def main():
                 burn_captions_via_overlay(rough_cut_video, srt_path, out_path,
                                            start_offset=w["start"], duration=duration)
             else:
-                watermark_on = _watermark_available()
-                cmd = ["ffmpeg", "-nostdin", "-y", "-ss", str(w["start"]), "-i", rough_cut_video]
-                if watermark_on:
-                    cmd += ["-loop", "1", "-i", WATERMARK_PATH]
-                cmd += ["-t", str(duration),
-                        "-filter_complex", _build_extract_filter(vertical, watermark_on),
-                        "-map", "[outv]", "-map", "0:a?",
-                        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-color_range", "tv",
-                        "-c:a", "aac",
-                        out_path, "-loglevel", "error"]
-                run_ffmpeg(cmd)
+                _encode_window(run_ffmpeg, rough_cut_video, w, duration, out_path, vertical, talker_on,
+                               f"window{i+1:02d}", log_args=("-loglevel", "error"))
             output_paths.append(out_path)
 
             if auto_queue:
