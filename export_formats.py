@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """GtaxZombies clip studio: export every clip in 3 formats.
 
-  9:16  1080x1920  Shorts, TikTok, Reels         (face-tracked crop)
-  1:1   1080x1080  Instagram, Facebook, LinkedIn  (face-tracked crop)
+  9:16  1080x1920  Shorts, TikTok, Reels         (talker-framed crop)
+  1:1   1080x1080  Instagram, Facebook, LinkedIn  (talker-framed crop)
   16:9  1920x1080  YouTube, X                     (full frame; blurred fill if the source isn't 16:9)
 
 Usage:
@@ -17,6 +17,15 @@ clips.json is a list of the moments your pipeline already picked:
   [{"name": "clip1", "start": 12.5, "end": 41.0, "srt": "captions/clip1.srt"}]
 "srt" is optional, with timings relative to the clip start. When present, captions
 are burned into every format, sized for that format.
+
+Framing (9:16 and 1:1): the camera follows the TALKER, not whoever was seen first.
+  - Each face gets a track id; the talker is the face whose mouth moved most over
+    the last ~0.75 s. Listeners mostly stay still.
+  - A speaker change is a hard cut to that speaker's angle (no sliding across the frame).
+  - Within a shot the camera holds still. It pans only when the talker has moved
+    past a dead zone, and the pan takes about 0.6 s.
+  - A switch needs a clear lead and at least 1.25 s on the current speaker, so the
+    angle does not flicker between two people who talk over each other.
 
 Needs ffmpeg built with libass (Homebrew's ffmpeg has it) and: pip install opencv-python
 Face detection: YuNet model in assets/ on OpenCV 5.x, Haar cascade on 4.x.
@@ -33,7 +42,14 @@ FORMATS = {
     "1x1": dict(w=1080, h=1080, ar=1.0, font=15, margin=24),
     "16x9": dict(w=1920, h=1080, ar=16 / 9, font=15, margin=20),
 }
-STEP = 0.5  # seconds between face samples
+STEP = 0.25       # seconds between samples (mouth movement needs finer steps than face position)
+DEAD = 0.04       # fraction of the crop size the talker may drift before the camera pans
+SETTLE = 0.5     # the talker must stay past the dead zone this long before a pan starts (ignores jitter)
+PUNCH_IN = 1.25   # vertical sources have no room to pan, so the crop is a 1.25x punch-in on the talker
+PAN_SEC = 0.6     # a pan to a moved talker takes this long
+MIN_SHOT = 1.25   # seconds a speaker keeps the angle before a switch is allowed
+MAX_TRACKS = 6    # more faces than this in one window is a false-positive storm; extras are ignored
+CUT_EPS = 0.001   # a hard cut is a ramp this long (one frame at most)
 HERE = pathlib.Path(__file__).resolve().parent
 MODEL = "haarcascade_frontalface_default.xml"
 YUNET = "face_detection_yunet_2023mar.onnx"
@@ -97,12 +113,15 @@ def has_audio(path):
     return bool(r.stdout.strip())
 
 
-def face_track(src, start, end):
-    """Return [(t_rel, cx, cy)] face centers sampled every STEP seconds (None where no face).
+def analyze(src, start, end):
+    """Stream frames from ffmpeg and return one row per sample:
+    {"t": seconds from clip start, "faces": [(cx, cy, face_w, mouth), ...]}.
+    cx, cy and face_w are in source pixels. mouth is the mean grey-level change in the
+    lower face since the previous sample: talkers move their mouths, listeners mostly do not.
+    Frames are read one at a time, so a 5-minute window does not fill memory.
 
     Frames come from ffmpeg (frame-accurate seek, every k-th frame), not cv2 seeking:
-    OpenCV's CAP_PROP_POS_MSEC lands on the wrong frame in H.264 files, which made
-    the crop drift up to ~1 s away from the face.
+    OpenCV's CAP_PROP_POS_MSEC lands on the wrong frame in H.264 files.
     """
     W, H = probe(src)
     sw = 640
@@ -113,81 +132,201 @@ def face_track(src, start, end):
     cmd = ["ffmpeg", "-v", "error", "-ss", f"{start}", "-to", f"{end}", "-i", str(src),
            "-vf", f"select='not(mod(n\\,{k}))',scale={sw}:{sh},format=bgr24",
            "-fps_mode", "passthrough", "-f", "rawvideo", "-"]
-    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
     fsz = sw * sh * 3
-    n = len(raw) // fsz
-    frames = np.frombuffer(raw[: n * fsz], np.uint8).reshape(n, sh, sw, 3)
     detect = make_detector(sw, sh)
-    cands = []
-    for img in frames:
-        faces = detect(np.ascontiguousarray(img))
-        cands.append([((x + w / 2) / scale, (y + h / 2) / scale) for x, y, w, h in faces])
-    return [(i * k / fps, *p) for i, p in enumerate(pick_track(cands, W))]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    rows, prev = [], None
+    try:
+        while True:
+            buf = proc.stdout.read(fsz)
+            if len(buf) < fsz:
+                break
+            img = np.frombuffer(buf, np.uint8).reshape(sh, sw, 3)
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            faces = []
+            for x, y, w, h in detect(np.ascontiguousarray(img)):
+                mouth = 0.0
+                if prev is not None:
+                    ya, yb = max(int(y + 0.62 * h), 0), min(int(y + 0.92 * h), sh)
+                    xa, xb = max(int(x + 0.25 * w), 0), min(int(x + 0.75 * w), sw)
+                    if yb > ya and xb > xa:
+                        a = gray[ya:yb, xa:xb].astype(np.int16)
+                        b = prev[ya:yb, xa:xb].astype(np.int16)
+                        mouth = float(np.abs(a - b).mean())
+                faces.append(((x + w / 2) / scale, (y + h / 2) / scale, w / scale, mouth))
+            rows.append({"t": len(rows) * k / fps, "faces": faces})
+            prev = gray
+    finally:
+        proc.stdout.close()
+        proc.wait()
+    return rows
 
 
-def pick_track(cands, W):
-    """Follow ONE face across samples. When a frame has several detections (a second
-    person, a poster, a false hit on a HUD), take the one nearest the face we were
-    already following, not simply the biggest box. Seeded from the first frame with
-    exactly one detection, then followed outward from there in both directions.
-    A jump over 25% of the width counts as a miss."""
-    si = next((i for i, c in enumerate(cands) if len(c) == 1), None)
-    if si is None:
-        si = next((i for i, c in enumerate(cands) if c), None)
-    out = [(None, None)] * len(cands)
-    if si is None:
-        return out
-    out[si] = cands[si][0]
-    for order in (range(si + 1, len(cands)), range(si - 1, -1, -1)):
-        prev = out[si]
-        for i in order:
-            best = min(cands[i], key=lambda p: abs(p[0] - prev[0]) + abs(p[1] - prev[1]), default=None)
-            if best is not None and abs(best[0] - prev[0]) <= 0.25 * W:
-                out[i] = prev = best
-    return out
+def assign_tracks(rows, W):
+    """Give each face a persistent track id. A detection joins the track whose last centre
+    is nearest horizontally (within 25% of the width); otherwise it starts a new track.
+    Rows are rewritten to hold (tid, cx, cy, face_w, mouth)."""
+    last = {}  # tid -> (cx, cy) at the last sample it was seen
+    for row in rows:
+        taken, out = set(), []
+        for cx, cy, fw, mouth in row["faces"]:
+            best, bd = None, None
+            for tid, (lx, ly) in last.items():
+                if tid in taken or abs(cx - lx) >= 0.25 * W:
+                    continue
+                d = abs(cx - lx) + abs(cy - ly)
+                if bd is None or d < bd:
+                    best, bd = tid, d
+            if best is None:
+                if len(last) >= MAX_TRACKS:
+                    continue
+                best = max(last, default=-1) + 1
+            taken.add(best)
+            last[best] = (cx, cy)
+            out.append((best, cx, cy, fw, mouth))
+        row["faces"] = out
+    return rows
 
 
-def smooth_track(pts, default_x, default_y):
-    """Fill gaps with the nearest detection, then a 3-point moving average to kill jitter."""
-    xs = [p[1] for p in pts]
-    ys = [p[2] for p in pts]
-    if not any(v is not None for v in xs):
-        return [(p[0], default_x, default_y) for p in pts]
-    for arr in (xs, ys):
-        last = next(v for v in arr if v is not None)
-        for i, v in enumerate(arr):
-            arr[i] = last if v is None else v
-            last = arr[i]
-    sm = []
-    for i in range(len(xs)):
-        lo, hi = max(0, i - 1), min(len(xs), i + 2)
-        sm.append((pts[i][0], sum(xs[lo:hi]) / (hi - lo), sum(ys[lo:hi]) / (hi - lo)))
-    return sm
+def talker_plan(rows, W, H):
+    """Decide, sample by sample, whose angle the frame shows.
+    Returns [(t, tid, cx, cy), ...]. tid is None until a face has been seen; cx, cy
+    fall back to the frame centre then. The talker is the face with the most mouth
+    movement averaged over about 0.75 s either side. A switch needs a clear lead
+    (1.5x and +0.5 grey levels) and MIN_SHOT since the last switch, or the current
+    speaker has left the frame."""
+    n = len(rows)
+    if n == 0:
+        return []
+    half = max(1, round(0.75 / STEP))
+    min_shot_n = max(1, round(MIN_SHOT / STEP))
+    per = [{tid: (cx, cy, m) for tid, cx, cy, _fw, m in row["faces"]} for row in rows]
+
+    def smoothed(i):
+        acc = {}
+        for j in range(max(0, i - half), min(n, i + half + 1)):
+            for tid, (_cx, _cy, m) in per[j].items():
+                acc.setdefault(tid, []).append(m)
+        return {tid: sum(v) / len(v) for tid, v in acc.items()}
+
+    plan, cur, last_switch = [], None, -10 ** 9
+    lastpos = {}
+    for i, row in enumerate(rows):
+        for tid, (cx, cy, _m) in per[i].items():
+            lastpos[tid] = (cx, cy)
+        if per[i]:
+            sc = smoothed(i)
+            best = max(per[i], key=lambda t: sc.get(t, 0.0))
+            if cur not in per[i]:
+                cur, last_switch = best, i
+            elif best != cur and sc.get(best, 0.0) >= 1.5 * sc.get(cur, 0.0) + 0.5 and i - last_switch >= min_shot_n:
+                cur, last_switch = best, i
+        cx, cy = lastpos.get(cur, (W / 2, H / 2)) if cur is not None else (W / 2, H / 2)
+        plan.append((row["t"], cur, cx, cy))
+    return plan
 
 
-def crop_filter(W, H, ar, track, fps):
-    """Crop box with aspect `ar`, following the face horizontally (or vertically for tall sources).
+def crop_size(W, H, ar, zoom=1.0):
+    """Crop box (w, h) with aspect `ar`, from the largest box the source allows, then zoomed in by `zoom`."""
+    if W / H > ar:  # source wider than target: full height
+        cw, ch = int(H * ar) // 2 * 2, H
+    else:           # source taller than target: full width
+        cw, ch = W, int(W / ar) // 2 * 2
+    return max(2, int(cw / zoom) // 2 * 2), max(2, int(ch / zoom) // 2 * 2)
 
-    Returns (filter, sendcmd_text). The crop position is fed frame by frame through
-    ffmpeg's sendcmd from a small file, linearly interpolated between face samples.
+
+def camera_keys(plan, W, H, ar, zoom=1.0):
+    """Crop-centre keyframes on both axes, as {"x": [(t, centre)], "y": [(t, centre)]} and the crop size.
+    A speaker change is a hard cut to that speaker's angle. Within a shot the camera holds still and
+    pans (PAN_SEC) only when the talker is beyond DEAD of the crop size from the held centre on either axis.
+    Returns (crop_w, crop_h, keys)."""
+    cw, ch = crop_size(W, H, ar, zoom)
+    size = {"x": cw, "y": ch}
+    span = {"x": W, "y": H}
+
+    def target(p):
+        out = []
+        for axis, v in (("x", p[2]), ("y", p[3])):
+            half = size[axis] / 2
+            out.append(min(max(v, half), span[axis] - half))
+        return tuple(out)
+
+    if not plan:
+        return cw, ch, {"x": [(0.0, W / 2)], "y": [(0.0, H / 2)]}
+    hold = target(plan[0])
+    keys = {"x": [(plan[0][0], hold[0])], "y": [(plan[0][0], hold[1])]}
+
+    def add(t, vx, vy):
+        for axis, v in (("x", vx), ("y", vy)):
+            keys[axis].append((max(t, keys[axis][-1][0] + 1e-3), v))
+
+    def now(t):
+        return tuple(float(np.interp(t, [k[0] for k in keys[a]], [k[1] for k in keys[a]])) for a in ("x", "y"))
+
+    dead = {"x": DEAD * cw, "y": DEAD * ch}
+    shot, busy_until, off_since = plan[0][1], -1.0, None
+    for p in plan[1:]:
+        t, tid = p[0], p[1]
+        tgt = target(p)
+        if tid != shot:  # speaker change: hard cut to the new speaker's angle
+            c = now(t - CUT_EPS)
+            add(t - CUT_EPS, *c)
+            add(t, *tgt)
+            hold, shot, busy_until, off_since = tgt, tid, t, None
+            continue
+        off = abs(tgt[0] - hold[0]) > dead["x"] or abs(tgt[1] - hold[1]) > dead["y"]
+        if not off or t < busy_until:
+            off_since = None
+            continue
+        if off_since is None:
+            off_since = t
+        if t - off_since >= SETTLE:  # talker has stayed off-centre long enough: pan
+            add(t, *now(t))
+            add(t + PAN_SEC, *tgt)
+            hold, busy_until, off_since = tgt, t + PAN_SEC, None
+    add(plan[-1][0] + STEP, *hold)
+    return cw, ch, keys
+
+
+def crop_filter(W, H, ar, plan, fps, zoom=1.0, cmd_name="gzcrop.cmd"):
+    """Crop box with aspect `ar`, following the talker's angle (see camera_keys).
+    Returns (filter, sendcmd_text). The crop offsets are fed frame by frame through ffmpeg's
+    sendcmd from a small file, linearly interpolated between keyframes.
     (A single nested if() expression broke ffmpeg on long windows: 300 s = 600 keys.)
     """
-    ts = np.array([t for t, _, _ in track], float)
-    dur = float(ts[-1]) + STEP if len(ts) else 0.0
-    frame_t = np.arange(0.0, max(dur, 1.0 / fps), 1.0 / fps)
-    if W / H > ar:  # source wider than target: full height, move x
-        cw, ch = int(H * ar) // 2 * 2, H
-        vals = [min(max(cx - cw / 2, 0), W - cw) for _, cx, _ in track]
-        axis = "x"
-    else:  # source taller than target: full width, move y
-        cw, ch = W, int(W / ar) // 2 * 2
-        vals = [min(max(cy - ch / 2, 0), H - ch) for _, _, cy in track]
-        axis = "y"
-    pos = np.interp(frame_t, ts, vals) if len(ts) > 1 else np.full(len(frame_t), vals[0] if vals else 0.0)
-    pos = np.floor(pos / 2) * 2  # even offsets keep yuv420p chroma aligned
-    cmds = "\n".join(f"{t:.4f} crop@gz {axis} {v:.0f};" for t, v in zip(frame_t, pos))
-    x0, y0 = (int(pos[0]), 0) if axis == "x" else (0, int(pos[0]))
-    return f"sendcmd=f=gzcrop.cmd,crop@gz={cw}:{ch}:{x0}:{y0}", cmds
+    cw, ch, keys = camera_keys(plan, W, H, ar, zoom)
+    size = {"x": cw, "y": ch}
+    span = {"x": W, "y": H}
+    end_t = max(k[0] for a in keys for k in keys[a])
+    frame_t = np.arange(0.0, end_t + 1.0 / fps, 1.0 / fps)
+    offs = {}
+    for axis in ("x", "y"):
+        ts = np.array([k[0] for k in keys[axis]], float)
+        vals = np.array([k[1] - size[axis] / 2 for k in keys[axis]], float)
+        vals = np.clip(vals, 0, span[axis] - size[axis])
+        pos = np.interp(frame_t, ts, vals) if len(ts) > 1 else np.full(len(frame_t), vals[0])
+        offs[axis] = np.floor(pos / 2) * 2  # even offsets keep yuv420p chroma aligned
+    lines = []
+    for i, t in enumerate(frame_t):
+        lines.append(f"{t:.4f} crop@gz x {offs['x'][i]:.0f};")
+        lines.append(f"{t:.4f} crop@gz y {offs['y'][i]:.0f};")
+    cmds = "\n".join(lines)
+    x0, y0 = int(offs["x"][0]), int(offs["y"][0])
+    return f"sendcmd=f={cmd_name},crop@gz={cw}:{ch}:{x0}:{y0}", cmds
+
+
+def talker_crop(src, start, end, ar, cmd_path):
+    """Crop filter for one window (9:16 or 1:1), following the talker. Writes the per-frame
+    commands to cmd_path (absolute) and returns the filter string, or None when no face was
+    found, so the caller keeps its static crop. Vertical sources get a PUNCH_IN zoom."""
+    W, H = probe(src)
+    plan = talker_plan(assign_tracks(analyze(src, start, end), W), W, H)
+    if not any(p[1] is not None for p in plan):
+        return None
+    zoom = PUNCH_IN if W / H <= ar * 1.01 else 1.0
+    text, cmds = crop_filter(W, H, ar, plan, frame_rate(src), zoom, cmd_name=cmd_path)
+    pathlib.Path(cmd_path).write_text(cmds + "\n")
+    return text
 
 
 def caption_filter(fmt):
@@ -210,9 +349,11 @@ def export(src, clip, fmt, outdir, work, W, H, audio):
               f"[b]scale={f['w']}:{f['h']}:force_original_aspect_ratio=decrease[fg];"
               f"[bg][fg]overlay=(W-w)/2:(H-h)/2{caps}[v]")
     else:
-        track = smooth_track(face_track(src, start, end), W / 2, H / 2)
-        crop, cmds = crop_filter(W, H, f["ar"], track, frame_rate(src))
-        (pathlib.Path(work) / "gzcrop.cmd").write_text(cmds + "\n")
+        cmd_file = str((pathlib.Path(work) / "gzcrop.cmd").resolve())
+        crop = talker_crop(src, start, end, f["ar"], cmd_file)
+        if crop is None:  # no face in this clip: plain centre crop
+            cw, ch = crop_size(W, H, f["ar"])
+            crop = f"crop={cw}:{ch}:{(W - cw) // 2}:{(H - ch) // 2}"
         vf = f"[0:v]{crop},scale={f['w']}:{f['h']}{caps}[v]"
     out = pathlib.Path(outdir) / f"{clip['name']}_{fmt}.mp4"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{start}", "-to", f"{end}", "-i", str(src),
