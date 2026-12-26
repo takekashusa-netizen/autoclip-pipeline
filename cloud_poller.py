@@ -180,7 +180,7 @@ def run_pipeline_for_job(job: dict) -> str:
             subprocess.run(
                 ["osascript", "-e",
                  f'display notification "Your real clips are ready — {len(clip_paths)} clip(s)" '
-                 f'with title "GtaxZombies Command Center" sound name "Glass"'],
+                 f'with title "TakeKash Gaming Command Center" sound name "Glass"'],
                 check=False, timeout=10,
             )
         except Exception as e:  # noqa: BLE001 - a notification failing should never break the real job

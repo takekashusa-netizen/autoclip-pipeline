@@ -1,5 +1,5 @@
 {
-  "_note": "GtaxZombies Clip Studio packages. Prices match the live Fiverr gig; features stack upward. studio.py run --tier <name> executes exactly this list.",
+  "_note": "TakeKash Clip Studio packages. Prices match the live Fiverr gig; features stack upward. studio.py run --tier <name> executes exactly this list.",
   "basic": {
     "price_usd": 25,
     "gate": 80,

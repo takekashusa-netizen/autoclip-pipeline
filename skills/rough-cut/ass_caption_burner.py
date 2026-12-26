@@ -22,7 +22,7 @@ approach's per-word rendering did - \\frz (z-axis rotation) applies to
 the whole line, which is fine and matches the original "tilted phrase"
 style, but doesn't let a single line's individual words rotate at
 different tiny angles the way an image-composited approach could. For
-the real, confirmed GtaxZombies style (one consistent tilt per phrase,
+the real, confirmed TakeKash Gaming style (one consistent tilt per phrase,
 not per word), this is not a real loss - it's what the original style
 already looked like.
 """
@@ -55,7 +55,7 @@ def generate_ass_file(word_groups, out_path, video_width=1080, video_height=1920
 
     Colors are in ASS's real &HBBGGRR& format (blue-green-red, reverse
     of normal hex) - gold_color/white_color/purple_outline defaults
-    match the confirmed GtaxZombies palette: gold (255,200,20), white
+    match the confirmed TakeKash Gaming palette: gold (255,200,20), white
     text, purple outline (168,40,220)."""
     header = f"""[Script Info]
 ScriptType: v4.00+

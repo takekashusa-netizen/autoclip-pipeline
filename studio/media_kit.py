@@ -48,9 +48,9 @@ def gather(stats_path=None, db_path=None, days=90):
     return out
 
 
-def render(data, out_path, name="GtaxZombies", handles=None, games=None, contact=None):
-    handles = handles or {"Twitch": "twitch.tv/gtaxzombies", "TikTok": "@gtaxzombies", "Instagram": "@gtaxzombies",
-                          "YouTube": "@gtaxzombies"}
+def render(data, out_path, name="TakeKash Gaming", handles=None, games=None, contact=None):
+    handles = handles or {"Twitch": "twitch.tv/takekashgaming", "TikTok": "@takekashgaming", "Instagram": "@takekashgaming",
+                          "YouTube": "@takekashgaming"}
     games = games or ["Warzone", "Apex Legends", "NBA 2K"]
     yt = data["youtube"]
 
@@ -78,7 +78,7 @@ ol{{padding:0;list-style:none}}li{{display:flex;justify-content:space-between;ga
 <div class=sub>{gm} · live on Twitch · clips daily across TikTok, YouTube Shorts and Reels</div>
 <div class=g>{tiles}</div><h2>TOP VIDEOS</h2><ol>{top}</ol><h2>WHERE TO FIND ME</h2><div class=h>{hs}</div>
 <h2>WHAT I OFFER</h2><div class=sub>Dedicated short-form integrations, live on-stream placements, product reviews, and clip packages
-cut by GtaxZombies Clip Studio — every brand clip passes the same 90%+ quality gate as my own.</div>
+cut by TakeKash Clip Studio — every brand clip passes the same 90%+ quality gate as my own.</div>
 {f'<h2>CONTACT</h2><div>{html.escape(contact)}</div>' if contact else ''}
 <div class=f>All figures pulled from platform data on {datetime.now().strftime('%Y-%m-%d')}. No estimates.</div></div></body></html>"""
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)

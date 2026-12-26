@@ -156,7 +156,7 @@ def render_karaoke_caption_image(words, highlighted_idx, width, height, font_fil
 
 
 def render_tilted_phrase_image(text, width, height, font_file, angle=0, words=None, highlighted_idx=None):
-    """Real, direct replication of the GtaxZombies TikTok caption style
+    """Real, direct replication of the TakeKash Gaming TikTok caption style
     (confirmed from their own real, 159.6K-view video): bold condensed
     all-caps white text with a real thick purple outline, slightly
     rotated per phrase, positioned mid-lower frame - phrase-level, not

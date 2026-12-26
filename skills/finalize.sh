@@ -35,7 +35,7 @@ mkdir -p "${PIPELINE_ROOT}/outputs"
 # TikTok-bound path sets this automatically) to skip the burn-in;
 # Instagram-bound clips can still keep it since Instagram has no such
 # restriction.
-watermark="${PIPELINE_ROOT}/assets/gtax_zombies_watermark.png"
+watermark="${PIPELINE_ROOT}/assets/takekash_watermark.png"
 clean="${PIPELINE_ROOT}/outputs/${job}.clean.mp4"
 if [[ -f "$watermark" && "${NO_WATERMARK:-0}" != "1" ]]; then
   # Clean twin for API posting (TikTok Content Sharing Guidelines: no logo,
@@ -61,7 +61,7 @@ if [[ -f "$watermark" && "${NO_WATERMARK:-0}" != "1" ]]; then
   else
     log "finalize: h264_videotoolbox unavailable or failed (see logs/finalize_videotoolbox_attempt.log) — falling back to libx264"
     ffmpeg -nostdin -y -i "$src" -i "$watermark"     -filter_complex "overlay=W-w-24:H-h-24"     -c:v libx264 -preset veryfast -pix_fmt yuv420p -color_range tv -c:a copy "$dest"
-    log "finalize: watermark burned in from assets/gtax_zombies_watermark.png (software encode)"
+    log "finalize: watermark burned in from assets/takekash_watermark.png (software encode)"
   fi
 else
   cp "$src" "$dest"

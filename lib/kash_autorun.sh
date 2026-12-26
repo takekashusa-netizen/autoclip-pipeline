@@ -12,7 +12,7 @@ if [ -z "${DRY:-}" ]; then
 fi
 source venv_pipeline/bin/activate 2>/dev/null
 ST="$ROOT/logs/autorun_status.txt"; say(){ echo "[$(date '+%F %T')] $*" | tee -a "$ST"; }
-EV="${EVENTS_DIR:-projects/nba2k_raquan/events_g1}"; NAME="${REEL_NAME:-GtaxZombies_Raquan_G1_Highlights}"
+EV="${EVENTS_DIR:-projects/nba2k_raquan/events_g1}"; NAME="${REEL_NAME:-TakeKash_Raquan_G1_Highlights}"
 H="$EV/highlights"; R="$EV/reel/$NAME.mp4"; T="$EV/reel/$NAME.thumb.jpg"; DONE="$EV/reel/$NAME.posted"
 [ -f "$DONE" ] && exit 0
 n=$(ls "$H"/*.mp4 2>/dev/null | grep -vc '\.bleeped\.mp4$'); [ "$n" -gt 0 ] || exit 0

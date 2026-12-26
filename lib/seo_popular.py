@@ -48,7 +48,7 @@ BANK = {
     "business": (r"\b(business|brand|brands|shop|shops|store|marketing|ads?|advert\w*|product|small business|entrepreneur)\b",
                  ["#smallbusiness", "#marketing", "#smallbusinessowner", "#entrepreneur", "#tiktokads"],
                  ["small business marketing", "free ad", "video ads for small business", "tiktok ads", "how to advertise on tiktok", "marketing tips", "ugc ads"]),
-    "brand":    (r".", ["#takekash", "#gtaxzombies"], ["takekash", "take kash", "takekash.com", "gtaxzombies", "kash"]),
+    "brand":    (r".", ["#takekash", "#takekashgaming"], ["takekash", "take kash", "takekash.com", "takekashgaming", "kash"]),
 }
 # hashtags that ride on every platform's broad slot
 BROAD = {"tiktok": "#fyp", "instagram": None, "shorts": "#shorts", "youtube": None}

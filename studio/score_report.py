@@ -53,7 +53,7 @@ def to_html(rep):
 .bar b{{position:absolute;left:{rep['gate']}%;top:-6px;bottom:-6px;width:2px;background:#F4F5F2}}
 .d{{display:inline-block;border:2px solid {col};color:{col};font-weight:800;letter-spacing:.15em;padding:4px 14px;border-radius:6px}}
 ul{{padding-left:18px;color:#d6dadc}}</style></head><body><div class="c">
-<div class="k">GTAXZOMBIES CLIP STUDIO · SCORE REPORT</div><h1>{html.escape(rep['clip'])}</h1>
+<div class="k">TAKEKASH CLIP STUDIO · SCORE REPORT</div><h1>{html.escape(rep['clip'])}</h1>
 <div class="s"><div class="n">{rep['score']}</div><div class="bar"><i></i><b title="gate"></b></div></div>
 <div class="d">{rep['decision']}</div> <span class="k">&nbsp;GATE {rep['gate']}+</span>
 <h3>Why</h3><ul>{items}</ul></div></body></html>"""

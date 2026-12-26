@@ -6,7 +6,7 @@ from scipy.signal import resample_poly
 import config
 
 DEFAULT = dict(voices={'am_onyx': 0.65, 'am_fenrir': 0.35}, semitones=-2.5, speed=1.0,
-               say={'TakeKash': 'Take Cash', 'takekash.com': 'Take Cash dot com', 'GtaxZombies': 'G T A zombies'})
+               say={'TakeKash': 'Take Cash', 'takekash.com': 'Take Cash dot com'})
 
 def make(lines, style=None, out_dir=None):
     from kokoro_onnx import Kokoro

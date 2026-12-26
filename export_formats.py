@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GtaxZombies clip studio: export every clip in 3 formats.
+"""TakeKash clip studio: export every clip in 3 formats.
 
   9:16  1080x1920  Shorts, TikTok, Reels         (talker-framed crop)
   1:1   1080x1080  Instagram, Facebook, LinkedIn  (talker-framed crop)
@@ -7,7 +7,7 @@
 
 Usage:
   python3 export_formats.py SOURCE.mp4 clips.json [--out exports] [--formats 9x16,1x1,16x9]
-                            [--watermark assets/gtax_zombies_watermark.png]
+                            [--watermark assets/takekash_watermark.png]
 
 Output is always logo-free (<name>_<fmt>.mp4): TikTok API posts must carry no
 watermark, logo, link or promo text. --watermark also writes

@@ -3,7 +3,7 @@
 TikTok's Content Sharing Guidelines reject apps that post videos carrying a
 watermark, logo, link or promotional text. The pipeline keeps two copies:
 
-  outputs/<job>.final.mp4   branded (GtaxZombies logo) - Metricool and manual posts
+  outputs/<job>.final.mp4   branded (TakeKash Gaming logo) - Metricool and manual posts
   outputs/<job>.clean.mp4   no logo - TikTok API posts (written by skills/finalize.sh)
 
 export_formats.py --watermark writes <name>_<fmt>.mp4 (clean) plus

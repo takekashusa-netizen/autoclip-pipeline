@@ -1,11 +1,11 @@
-# GtaxZombies Clip Studio — feature pack
+# TakeKash Clip Studio — feature pack
 
 One command: `studio.py`. Tiers live in `presets/studio-tiers.json` (prices match the Fiverr gig).
 
 | Feature | Command | Tier |
 |---|---|---|
 | Chat-proven moments (Poisson spike test + hype words) | `studio.py signals --job J --chat LOG\|--chat-url URL` | all |
-| HUD game events (kills, multi-kills, squad wipes, wins, 2K threes/and-ones) | `studio.py signals --job J --game apex\|warzone\|nba2k --player GtaxZombies` | all |
+| HUD game events (kills, multi-kills, squad wipes, wins, 2K threes/and-ones) | `studio.py signals --job J --game apex\|warzone\|nba2k --player TakeKash Gaming` | all |
 | 90%+ score report (JSON + branded HTML "why it shipped") | automatic in `run` | all |
 | Hook-first cold open (payoff in first 2 s) | `studio.py hook-first CLIP OUT` | standard+ |
 | Best-frame thumbnail (16:9 + 9:16 cover) + 3 titles | `studio.py thumbs CLIP DIR` | standard+ |

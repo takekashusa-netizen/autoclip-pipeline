@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GtaxZombies clip studio: check everything the new tools need, and fix what's missing.
+"""TakeKash clip studio: check everything the new tools need, and fix what's missing.
 
   python3 check_setup.py          # report only
   python3 check_setup.py --fix    # also install/upgrade what's missing (Homebrew + pip)
@@ -67,7 +67,7 @@ except ImportError:
     if FIX:
         run(f"{sys.executable} -m pip install opencv-python")
 
-print("\nGtaxZombies tools in this folder")
+print("\nTakeKash tools in this folder")
 def present(f):
     return (ROOT / f).exists() or (f.startswith("assets/") and (ROOT / f[7:]).exists())
 for f in ("export_formats.py", "watermark_sample.py", "caption_fix.py",
