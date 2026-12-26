@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GtaxZombies Clip Studio — one command for every add-on feature.
+"""TakeKash Clip Studio — one command for every add-on feature.
 
   Before selection (on the source VOD):
     studio.py signals --job JOB [--video SRC.mp4] [--game apex|warzone|nba2k|generic] [--player NAME]
@@ -8,7 +8,7 @@
 
   Per clip / per package:
     studio.py run CLIPS_DIR --tier basic|standard|premium|owner [--job JOB] [--langs es,pt] [--cam x,y,w,h]
-                  [--creator gtaxzombies] [--dry-run-schedule]
+                  [--creator takekash] [--dry-run-schedule]
     studio.py hook-first CLIP OUT [--payoff SEC] [--text "WAIT FOR IT"]
     studio.py brand-safe CLIP OUT [--mode bleep|mute] [--mute-music]
     studio.py split CLIP OUT [--cam x,y,w,h]
@@ -219,13 +219,13 @@ def cmd_run(a):
 
 
 def main():
-    p = argparse.ArgumentParser(description="GtaxZombies Clip Studio")
+    p = argparse.ArgumentParser(description="TakeKash Clip Studio")
     sp = p.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("signals")
     s.add_argument("--job")
     s.add_argument("--video")
     s.add_argument("--game", default="generic", choices=list(game_events.PROFILES) + ["none", "auto"])
-    s.add_argument("--player", default=os.environ.get("STUDIO_PLAYER", "GtaxZombies"))
+    s.add_argument("--player", default=os.environ.get("STUDIO_PLAYER", "TakeKash,GtaxZombies"))
     s.add_argument("--chat")
     s.add_argument("--chat-url")
     s.add_argument("--region", action="append")
@@ -245,7 +245,7 @@ def main():
     r.add_argument("--podcast", action="store_true")
     r.add_argument("--compile", action="store_true")
     r.add_argument("--media-kit", action="store_true")
-    r.add_argument("--creator", default="gtaxzombies")
+    r.add_argument("--creator", default="takekash")
     r.add_argument("--dry-run-schedule", action="store_true")
     for name, n in (("hook-first", 2), ("brand-safe", 2), ("split", 2), ("podcast", 2)):
         x = sp.add_parser(name)
@@ -281,7 +281,7 @@ def main():
     mk.add_argument("out")
     mk.add_argument("--contact")
     le = sp.add_parser("learn")
-    le.add_argument("--creator", default="gtaxzombies")
+    le.add_argument("--creator", default="takekash")
     le.add_argument("--reports", required=True)
     le.add_argument("--views")
     ge = sp.add_parser("game-events")

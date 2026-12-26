@@ -410,7 +410,7 @@ def generate_clip_metadata_scored(transcript_text, platform="general", game_name
     return best_metadata, best_score
 
 
-# --- GtaxZombies caption cleanup (launch plan step 3) -------------------------
+# --- TakeKash Gaming caption cleanup (launch plan step 3) -------------------------
 # Every publisher (publish_scheduler, retries, dashboard, n8n queue) gets its
 # title/description/hashtags from the functions above, so cleaning here fixes
 # all of them at once. Fixes leaked JSON like '#MarvinGaye", "#MotownHistory'

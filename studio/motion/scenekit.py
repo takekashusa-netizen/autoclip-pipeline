@@ -669,7 +669,7 @@ def frame(t, fi):
             d.text((W / 2, 900), 'chat-proven  ·  game-aware  ·  hook-first', font=F('Medium', 34), fill=MUTED + (int(255 * u),), anchor='ms')
     if 13.5 <= t < 16.4:
         a = eo(seg(t, 13.8, 14.2)) * (1 - seg(t, 16.1, 16.4))
-        label(d, W / 2, 300, 'GTAXZOMBIES CLIP STUDIO', RED + (int(255 * a),), 28, track=6)
+        label(d, W / 2, 300, 'TAKEKASH CLIP STUDIO', RED + (int(255 * a),), 28, track=6)
         brush_text(img, 'ONLY 90+ SURVIVES', t, 14.4, 1440, 74, BONE, dur=0.5)
     if t >= 16.4:
         img.alpha_composite(Image.new('RGBA', (W, H), (8, 9, 11, int(150 * eo(seg(t, 16.4, 17.0))))))
@@ -681,7 +681,7 @@ def frame(t, fi):
             d.rounded_rectangle([W / 2 - ww / 2, 960, W / 2 + ww / 2, 1056], 48, fill=RED + (int(255 * u),))
             d.text((W / 2, 1026), 'takekash.com', font=fn, fill=BONE + (int(255 * u),), anchor='ms')
             d.text((W / 2, 1130), 'Clips · Overlays · Stream setup', font=F('Medium', 36), fill=MUTED + (int(255 * u),), anchor='ms')
-            d.text((W / 2, 1195), '@gtaxzombies', font=F('Bold', 44), fill=BONE + (int(255 * u),), anchor='ms')
+            d.text((W / 2, 1195), '@takekashgaming', font=F('Bold', 44), fill=BONE + (int(255 * u),), anchor='ms')
     split = None
     if 8.97 <= t < 9.75:
         k = seg(t, 8.97, 9.12); back_ = seg(t, 9.35, 9.75)

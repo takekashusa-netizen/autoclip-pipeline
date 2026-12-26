@@ -5,7 +5,7 @@
 # A full log lands in ~/mac_setup.log.
 #
 # What it puts on this machine (every project):
-#   ~/autoclip-pipeline     clip engine / GtaxZombies Clip Studio / dashboard (branch main)
+#   ~/autoclip-pipeline     clip engine / TakeKash Clip Studio / dashboard (branch main)
 #   ~/takekash-site-live    takekash.com site + EditFlow + SEO engine (branch main)
 #   ~/q                     private repo (cloned once GitHub sign-in is done)
 #   CLI tools               ffmpeg(+libass) ffprobe tesseract yt-dlp imagemagick redis jq git gh

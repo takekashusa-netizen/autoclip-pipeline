@@ -2,7 +2,7 @@
 """
 auto_scheduler.py
 
-Real, automated social media posting scheduler for TakeKash/GtaxZombies.
+Real, automated social media posting scheduler for TakeKash.
 Runs every 30 minutes via launchd. Checks publish_schedule.json for entries
 due to post, publishes to each platform, and updates status.
 

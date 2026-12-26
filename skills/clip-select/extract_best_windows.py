@@ -52,7 +52,7 @@ def _is_valid_mp4(path):
         return False
 
 
-# Real, permanent fix: GtaxZombies brand watermark, added to the kit so
+# Real, permanent fix: TakeKash Gaming brand watermark, added to the kit so
 # every vertical short-form render carries it automatically -- not a
 # one-off for this batch. Uses the already-registered brand asset
 # (assets/asset_registry.json id=1, license_status="owned") rather than
@@ -60,7 +60,7 @@ def _is_valid_mp4(path):
 # already exists in the pipeline.
 WATERMARK_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "assets", "gtax_zombies_watermark.png")
+    "assets", "takekash_watermark.png")
 
 
 def _watermark_available():
@@ -271,7 +271,7 @@ def main():
 
                 # Real, permanent default now: bold tilted phrase-level
                 # captions with real word-by-word purple highlighting,
-                # matching the confirmed GtaxZombies TikTok style,
+                # matching the confirmed TakeKash Gaming TikTok style,
                 # reusing the same word_groups already computed above.
                 #
                 # Real, permanent fix: this call never probed the real

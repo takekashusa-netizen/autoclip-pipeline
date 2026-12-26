@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""GtaxZombies clip studio: stamp FREE SAMPLE watermarks on clips.
+"""TakeKash clip studio: stamp FREE SAMPLE watermarks on clips.
 
 Usage:
   python3 watermark_sample.py clip1.mp4 [clip2.mp4 ...] [--out samples/] [--id LEAD-NAME]
 
 Paid deliveries never go through this script. Only free outreach samples do.
 Adds:
-  1. The red GtaxZombies logo, bottom right, for the whole clip
+  1. The red TakeKash Gaming logo, bottom right, for the whole clip
   2. "Want the full set?" tag for the last 2.5 s -> points every viewer back to you
 Each file also gets copyright metadata and a sample ID so you can trace reposts.
 """
@@ -47,8 +47,8 @@ def stamp(src, outdir, sample_id):
         cmd += ["-map", "0:a", "-c:a", "aac", "-b:a", "160k"]
     cmd += ["-c:v", "libx264", "-crf", "20", "-preset", "medium", "-pix_fmt", "yuv420p", "-shortest",
             "-movflags", "+faststart",
-            "-metadata", "title=GtaxZombies clip studio - free sample",
-            "-metadata", f"copyright=(c) {year} GtaxZombies. Free sample. Not licensed for reposting or resale.",
+            "-metadata", "title=TakeKash clip studio - free sample",
+            "-metadata", f"copyright=(c) {year} TakeKash Gaming. Free sample. Not licensed for reposting or resale.",
             "-metadata", f"comment=sample-id:{sample_id}",
             str(out)]
     subprocess.run(cmd, check=True)

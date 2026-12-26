@@ -2,7 +2,7 @@
 """
 lib/thumbnail_generator_ai.py
 
-Real, automated GtaxZombies-style thumbnail generator.
+Real, automated TakeKash Gaming-style thumbnail generator.
 Uses DALL-E 3 to generate AI art matching the exact brand style,
 then ImageMagick to add text overlays and branding.
 Wired into --auto-queue so every new clip gets a real thumbnail.
@@ -67,12 +67,12 @@ GAME_LABELS = {
     "fc": "EA Sports FC", "fifa": "EA Sports FC",
     "arc raiders": "ARC Raiders",
     "valorant": "Valorant", "fortnite": "Fortnite", "minecraft": "Minecraft",
-    "default": "GtaxZombies",
+    "default": "TakeKash Gaming",
 }
 
 
 def _game_label(game):
-    return GAME_LABELS.get((game or "default").lower(), (game or "GtaxZombies").title())
+    return GAME_LABELS.get((game or "default").lower(), (game or "TakeKash Gaming").title())
 
 
 def build_dalle_prompt(title, transcript_excerpt, game="apex"):
@@ -98,7 +98,7 @@ deep shadow gradient from left edge, no characters or objects blocking text spac
 BACKGROUND: Dark cinematic {label} battlefield/arena, {colors} color palette, 
 atmospheric particle effects, dramatic depth, epic scale.
 
-BOTTOM LEFT corner: Clear dark space for "GtaxZombies" logo text.
+BOTTOM LEFT corner: Clear dark space for "TakeKash Gaming" logo text.
 BOTTOM CENTER: Clear space for a {label} ranked/rank badge graphic.
 TOP LEFT corner: Small clear space for "{label.upper()}" text.
 
@@ -142,7 +142,7 @@ def generate_thumbnail_dalle(title, transcript_excerpt, output_path, game="apex"
 
 
 def add_text_overlay(bg_path, title, output_path, game="apex"):
-    """Real ImageMagick text overlay matching GtaxZombies brand style."""
+    """Real ImageMagick text overlay matching TakeKash Gaming brand style."""
 
     # parse title into 2-3 bold lines
     clean = re.sub(r'["\']', '', title)
@@ -190,14 +190,14 @@ def add_text_overlay(bg_path, title, output_path, game="apex"):
         "-gravity", "NorthWest",
         "-annotate", "+40+170", line2,
 
-        # GtaxZombies brand bottom left
+        # TakeKash Gaming brand bottom left
         "-fill", "white",
         "-stroke", "black",
         "-strokewidth", "2",
         "-pointsize", "42",
         "-font", font_path,
         "-gravity", "SouthWest",
-        "-annotate", "+40+30", "GtaxZombies",
+        "-annotate", "+40+30", "TakeKash Gaming",
 
         # game label top left — was hardcoded to "APEX\nLEGENDS" regardless
         # of which game this clip is actually from; now uses the real

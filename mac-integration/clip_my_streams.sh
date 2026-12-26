@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clip every best moment from all of GtaxZombies' past live streams, on the owner's own Mac.
+# Clip every best moment from all of TakeKash Gaming's past live streams, on the owner's own Mac.
 # Uses the owner's own signed-in Chrome session for YouTube (YouTube refuses downloads from cloud servers).
 # Hours with no real audio are skipped. Safe to re-run: finished hours are remembered and skipped.
 #
@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export OWNER_COOKIES_BROWSER="${BROWSER:-chrome}"
-export OWNER_CHANNELS="${OWNER_CHANNELS:-https://www.youtube.com/@gtaxzombies/streams,https://www.twitch.tv/gtaxzombies/videos?filter=archives}"
+export OWNER_CHANNELS="${OWNER_CHANNELS:-https://www.youtube.com/@gtaxzombies/streams,https://www.twitch.tv/takekashgaming/videos?filter=archives}"
 export PIPELINE_WHISPER_MODEL="${PIPELINE_WHISPER_MODEL:-small}"
 # First run on a fresh Mac: install what the clipper needs (Homebrew asks for your Mac password once).
 if ! command -v brew >/dev/null 2>&1; then

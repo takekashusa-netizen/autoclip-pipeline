@@ -13,7 +13,7 @@ Needs (API is on Metricool's Advanced plan):
   METRICOOL_TOKEN     account API token (Settings > API)
   METRICOOL_USER_ID   numeric user id
 Client brands live OUTSIDE the public repo, in ~/.takekash/clients.json:
-  {"gtaxzombies": {"blogId": "7017326", "networks": ["tiktok","youtube","facebook","instagram"],
+  {"takekash": {"blogId": "7017326", "networks": ["tiktok","youtube","facebook","instagram"],
                    "timezone": "America/Chicago"}}
 Media must be a public, non-expiring URL (prepare_instagram_hosting.py puts clips on takekash.com/clips).
 

@@ -461,7 +461,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
 <div class="card">
   <h2>Channel Watcher</h2>
-  <input type="text" id="channelUrl" placeholder="Twitch channel URL (e.g. https://www.twitch.tv/gtaxzombies)">
+  <input type="text" id="channelUrl" placeholder="Twitch channel URL (e.g. https://www.twitch.tv/takekashgaming)">
   <br>
   <button onclick="startWatcher()">Start Watching</button>
   <button class="danger" onclick="stopWatcher()">Stop Watching</button>
@@ -494,7 +494,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 <div class="card">
   <h2>Thumbnail Branding</h2>
   <input type="text" id="brandJob" placeholder="Job name">
-  <input type="text" id="brandText" placeholder="Watermark text (e.g. GtaxZombies)">
+  <input type="text" id="brandText" placeholder="Watermark text (e.g. TakeKash Gaming)">
   <input type="text" id="brandLogoPath" placeholder="Logo file path (optional)">
   <br>
   <button onclick="brandThumbnail()">Apply Branding</button>

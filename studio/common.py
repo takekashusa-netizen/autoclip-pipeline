@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FONTS = os.path.join(HERE, "fonts")
 
-# Brand palette shared by TakeKash + GtaxZombies
+# Brand palette shared by TakeKash + TakeKash Gaming
 NIGHT = (14, 17, 20)
 PANEL = (23, 28, 32)
 RED = (232, 69, 47)

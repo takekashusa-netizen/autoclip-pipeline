@@ -142,7 +142,7 @@ def panel_seo():
     d.text((56, 200), 'Insane 1v3 Apex Clutch for the Win', font=F('Bold', 30), fill=BONE, anchor='ls')
     label(d, 40, 268, 'TAGS', MUTED, 18, align='l')
     x, y = 40, 285
-    for tg in ['#apexlegends', '#clutch', '#gaming', '#twitchstreamer', '#gtaxzombies', '#fyp']:
+    for tg in ['#apexlegends', '#clutch', '#gaming', '#twitchstreamer', '#takekashgaming', '#fyp']:
         w_ = F('Bold', 24).getlength(tg) + 34
         if x + w_ > PW_ - 36: x = 40; y += 60
         d.rounded_rectangle([x, y, x + w_, y + 46], 23, fill=(60, 16, 14, 255), outline=RED + (255,), width=2)
@@ -343,7 +343,7 @@ def frame(t, fi):
             d.rounded_rectangle([W / 2 - ww / 2, 880, W / 2 + ww / 2, 976], 48, fill=RED + (int(255 * u),))
             d.text((W / 2, 946), 'takekash.com', font=fn, fill=BONE + (int(255 * u),), anchor='ms')
             d.text((W / 2, 1050), 'Clips · SEO · Overlays · EditFlow', font=F('Medium', 36), fill=MUTED + (int(255 * u),), anchor='ms')
-            d.text((W / 2, 1115), '@gtaxzombies', font=F('Bold', 44), fill=BONE + (int(255 * u),), anchor='ms')
+            d.text((W / 2, 1115), '@takekashgaming', font=F('Bold', 44), fill=BONE + (int(255 * u),), anchor='ms')
     split = None
     if SLASH <= t < SLASH + 0.8:
         k = seg(t, SLASH, SLASH + 0.15); back_ = seg(t, SLASH + 0.4, SLASH + 0.8)

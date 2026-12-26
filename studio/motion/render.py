@@ -200,7 +200,7 @@ def frame(t, fi):
             d.rounded_rectangle([W / 2 - ww / 2, 920, W / 2 + ww / 2, 1016], 48, fill=RED + (int(255 * uu),))
             d.text((W / 2, 986), 'takekash.com', font=fn, fill=BONE + (int(255 * uu),), anchor='ms')
             d.text((W / 2, 1090), 'Clips · SEO · Overlays · EditFlow', font=F('Medium', 36), fill=MUTED + (int(255 * uu),), anchor='ms')
-            d.text((W / 2, 1155), '@gtaxzombies', font=F('Bold', 44), fill=BONE + (int(255 * uu),), anchor='ms')
+            d.text((W / 2, 1155), '@takekashgaming', font=F('Bold', 44), fill=BONE + (int(255 * uu),), anchor='ms')
         cut_flash = 0.6 * (1 - seg(t, T.LOCK0, T.LOCK0 + 0.2))
     # slash streak across the frame
     if SL - 0.2 <= t < SL + 0.35:
