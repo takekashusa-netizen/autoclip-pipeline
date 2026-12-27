@@ -34,12 +34,13 @@ def sh(*a, **kw):
     return subprocess.run(a, check=True, text=True, capture_output=True, **kw).stdout
 
 
-def newest_stream():
+def recent_streams(n=6):
+    """Newest past streams first, from the first channel that lists any."""
     for ch in CHANNELS:
         try:
-            url = sh("yt-dlp", "--flat-playlist", "-I", "1", "--print", "url", ch).strip().splitlines()
-            if url and url[0].startswith("http"):
-                return url[0]
+            urls = [u for u in sh("yt-dlp", "--flat-playlist", "-I", f"1:{n}", "--print", "url", ch).split() if u.startswith("http")]
+            if urls:
+                return urls
         except subprocess.CalledProcessError as e:
             print(f"skip {ch}: {e.stderr.strip()[-200:]}", flush=True)
     raise SystemExit("No past stream found on the owner's channels")
@@ -68,31 +69,34 @@ def best_window(wav):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    src = newest_stream()
-    print("stream:", src, flush=True)
-    win, found = os.path.join(OUT, "window.wav"), None
-    for start in [START] + [o for o in (900, 1800, 2700, 3600, 5400) if o != START]:
-        for f in os.listdir(OUT):
-            if f.startswith("window."):
-                os.remove(os.path.join(OUT, f))
-        try:
-            sh("yt-dlp", "-q", "-f", "audio_only/bestaudio/worst", "--download-sections", f"*{start}-{start + 120}",
-               "-o", os.path.join(OUT, "window.%(ext)s"), "--force-overwrites", src)
-        except subprocess.CalledProcessError as e:
-            print(f"window {start}s: download failed ({e.stderr.strip()[-120:]})", flush=True)
-            continue
-        got = [f for f in os.listdir(OUT) if f.startswith("window.") and not f.endswith((".part", ".wav"))]
-        if not got or os.path.getsize(os.path.join(OUT, got[0])) < 50_000:
-            print(f"window {start}s: no audio (stream shorter?)", flush=True)
-            continue
-        sh("ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(OUT, got[0]), "-ac", "1", "-ar", "16000", win)
-        found = best_window(win)
+    win, found, src, START_USED = os.path.join(OUT, "window.wav"), None, None, 0
+    offsets = [START] + [o for o in range(60, 3600, 300) if o != START]
+    for src in recent_streams():
+        print("stream:", src, flush=True)
+        for start in offsets:
+            for f in os.listdir(OUT):
+                if f.startswith("window."):
+                    os.remove(os.path.join(OUT, f))
+            try:
+                sh("yt-dlp", "-q", "-f", "audio_only/bestaudio/worst", "--download-sections", f"*{start}-{start + 120}",
+                   "-o", os.path.join(OUT, "window.%(ext)s"), "--force-overwrites", src)
+            except subprocess.CalledProcessError as e:
+                print(f"  {start}s: download failed ({e.stderr.strip()[-120:]})", flush=True)
+                break
+            got = [f for f in os.listdir(OUT) if f.startswith("window.") and not f.endswith((".part", ".wav"))]
+            if not got or os.path.getsize(os.path.join(OUT, got[0])) < 50_000:
+                print(f"  {start}s: past the end of this stream", flush=True)
+                break
+            sh("ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(OUT, got[0]), "-ac", "1", "-ar", "16000", win)
+            found = best_window(win)
+            if found:
+                START_USED = start
+                break
+            print(f"  {start}s: no clean stretch of speech", flush=True)
         if found:
-            START_USED = start
             break
-        print(f"window {start}s: no clean stretch of speech, trying later in the stream", flush=True)
     if not found:
-        raise SystemExit("No clean stretch of speech found in any window of the newest stream")
+        raise SystemExit("No clean stretch of the owner talking found in the recent streams")
     s, e, text = found
     ref = os.path.join(OUT, "ref.wav")
     sh("ffmpeg", "-y", "-loglevel", "error", "-ss", f"{s:.2f}", "-to", f"{e:.2f}", "-i", win, "-ac", "1", "-ar", "24000", ref)
