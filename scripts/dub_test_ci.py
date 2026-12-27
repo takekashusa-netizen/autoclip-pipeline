@@ -69,9 +69,16 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     src = newest_stream()
     print("stream:", src, flush=True)
-    raw = os.path.join(OUT, "window.m4a")
+    for f in os.listdir(OUT):
+        if f.startswith("window."):
+            os.remove(os.path.join(OUT, f))
     sh("yt-dlp", "-q", "-f", "audio_only/bestaudio/worst", "--download-sections", f"*{START}-{START + 120}",
-       "-o", raw, "--force-overwrites", src)
+       "-o", os.path.join(OUT, "window.%(ext)s"), "--force-overwrites", src)
+    got = [f for f in os.listdir(OUT) if f.startswith("window.") and not f.endswith(".part")]
+    if not got:
+        raise SystemExit("yt-dlp finished but wrote no audio file")
+    raw = os.path.join(OUT, got[0])
+    print("downloaded:", got[0], os.path.getsize(raw), "bytes", flush=True)
     win = os.path.join(OUT, "window.wav")
     sh("ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-ac", "1", "-ar", "16000", win)
     s, e, text = best_window(win)
@@ -97,8 +104,9 @@ def main():
             log.append(f"{lang}: FAILED (fell back), see job log")
         print(log[-1], flush=True)
     open(os.path.join(OUT, "timing.txt"), "w").write("\n".join(log) + "\n")
-    for f in ("window.m4a", "window.wav"):
-        os.remove(os.path.join(OUT, f))
+    for f in os.listdir(OUT):
+        if f.startswith("window."):
+            os.remove(os.path.join(OUT, f))
     if any("FAILED" in l for l in log):
         sys.exit(1)
 
