@@ -61,10 +61,8 @@ def best_window(wav):
         if j == i:
             continue
         dur = segs[j - 1].end - segs[i].start
-        if dur >= 5 and (best is None or dur > best[1] - best[0]):
+        if dur >= 4 and (best is None or dur > best[1] - best[0]):
             best = (segs[i].start, segs[j - 1].end, " ".join(text))
-    if best is None:
-        raise SystemExit("No clean stretch of speech in this window; set DUB_TEST_START to another offset")
     return best
 
 
@@ -72,22 +70,33 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     src = newest_stream()
     print("stream:", src, flush=True)
-    for f in os.listdir(OUT):
-        if f.startswith("window."):
-            os.remove(os.path.join(OUT, f))
-    sh("yt-dlp", "-q", "-f", "audio_only/bestaudio/worst", "--download-sections", f"*{START}-{START + 120}",
-       "-o", os.path.join(OUT, "window.%(ext)s"), "--force-overwrites", src)
-    got = [f for f in os.listdir(OUT) if f.startswith("window.") and not f.endswith(".part")]
-    if not got:
-        raise SystemExit("yt-dlp finished but wrote no audio file")
-    raw = os.path.join(OUT, got[0])
-    print("downloaded:", got[0], os.path.getsize(raw), "bytes", flush=True)
-    win = os.path.join(OUT, "window.wav")
-    sh("ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-ac", "1", "-ar", "16000", win)
-    s, e, text = best_window(win)
+    win, found = os.path.join(OUT, "window.wav"), None
+    for start in [START] + [o for o in (900, 1800, 2700, 3600, 5400) if o != START]:
+        for f in os.listdir(OUT):
+            if f.startswith("window."):
+                os.remove(os.path.join(OUT, f))
+        try:
+            sh("yt-dlp", "-q", "-f", "audio_only/bestaudio/worst", "--download-sections", f"*{start}-{start + 120}",
+               "-o", os.path.join(OUT, "window.%(ext)s"), "--force-overwrites", src)
+        except subprocess.CalledProcessError as e:
+            print(f"window {start}s: download failed ({e.stderr.strip()[-120:]})", flush=True)
+            continue
+        got = [f for f in os.listdir(OUT) if f.startswith("window.") and not f.endswith((".part", ".wav"))]
+        if not got or os.path.getsize(os.path.join(OUT, got[0])) < 50_000:
+            print(f"window {start}s: no audio (stream shorter?)", flush=True)
+            continue
+        sh("ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(OUT, got[0]), "-ac", "1", "-ar", "16000", win)
+        found = best_window(win)
+        if found:
+            START_USED = start
+            break
+        print(f"window {start}s: no clean stretch of speech, trying later in the stream", flush=True)
+    if not found:
+        raise SystemExit("No clean stretch of speech found in any window of the newest stream")
+    s, e, text = found
     ref = os.path.join(OUT, "ref.wav")
     sh("ffmpeg", "-y", "-loglevel", "error", "-ss", f"{s:.2f}", "-to", f"{e:.2f}", "-i", win, "-ac", "1", "-ar", "24000", ref)
-    open(os.path.join(OUT, "ref.txt"), "w").write(f"{src} @ {START + s:.1f}-{START + e:.1f}s\n{text}\n")
+    open(os.path.join(OUT, "ref.txt"), "w").write(f"{src} @ {START_USED + s:.1f}-{START_USED + e:.1f}s\n{text}\n")
     print(f"reference {e - s:.1f}s: {text}", flush=True)
 
     os.environ["DUB_ENGINE"] = "qwen3"
