@@ -1,0 +1,51 @@
+# One-shot cloud test of the commercial dubbing engine (Qwen3-TTS, Apache-2.0) on the owner's own voice.
+# CPU runner, like the owner's Intel Macs. Results stay in the run's "dub-test" artifact (kept 7 days); nothing is committed.
+name: dub-test
+
+on:
+  push:
+    branches: [dub-test]
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Seconds into the newest stream to look for speech"
+        required: false
+        default: "300"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dub-test
+  cancel-in-progress: false
+
+jobs:
+  dub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: qwen3-tts-0.6b-base-whisper-tiny-v1
+      - name: Python packages (CPU torch, pinned qwen-tts)
+        run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "qwen-tts==0.1.1" soundfile faster-whisper "yt-dlp>=2025.1"
+      - name: Clone the owner's voice into es / pt / fr
+        env:
+          DUB_TEST_START: ${{ github.event.inputs.start || '300' }}
+        run: python scripts/dub_test_ci.py dub_test
+      - name: Timing
+        if: always()
+        run: cat dub_test/timing.txt dub_test/ref.txt 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dub-test
+          path: dub_test/
+          retention-days: 7
