@@ -47,8 +47,11 @@ def newest_stream():
 
 def best_window(wav):
     """Longest run of speech segments up to ~10 s, with its transcript (for in-context cloning)."""
+    import soundfile as sf
     from faster_whisper import WhisperModel
-    segs = list(WhisperModel("tiny", device="cpu", compute_type="int8").transcribe(wav, vad_filter=True)[0])
+    audio, _ = sf.read(wav, dtype="float32")  # 16 kHz mono from ffmpeg; skips faster-whisper's PyAV decoder,
+    # which breaks against the PyAV version qwen-tts pulls in (open() got 'metadata_errors')
+    segs = list(WhisperModel("tiny", device="cpu", compute_type="int8").transcribe(audio, vad_filter=True)[0])
     best = None
     for i in range(len(segs)):
         j, text = i, []
