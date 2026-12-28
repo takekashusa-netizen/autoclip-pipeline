@@ -191,11 +191,23 @@ def _fetch_kick_fallback(url, raw_dir):
 
 def main():
     job, url = sys.argv[1], sys.argv[2]
+    # reuse-existing-source: a finished download of this exact link is never fetched again
+    _raw = os.path.join(ROOT, "projects", job, "raw")
+    _src = os.path.join(_raw, "source.mp4"); _meta = os.path.join(_raw, "source_url.json")
+    try:
+        _m = json.load(open(_meta)) if os.path.exists(_meta) else {}
+        _partials = [f for f in os.listdir(_raw) if ".part" in f or f.endswith(".ytdl") or f.startswith("source.temp")] if os.path.isdir(_raw) else []
+        if os.path.exists(_src) and os.path.getsize(_src) > 50 * 1024 * 1024 and not _partials and _m.get("source_url") == url:
+            print(json.dumps({"path": _src, "title": _m.get("source_title", ""), "duration_sec": None,
+                              "was_live": False, "note": "reused the finished download already on disk"}))
+            return
+    except Exception:
+        pass
     try:
         import yt_dlp
-    except ImportError:
+    except ImportError as _e:
         print(json.dumps({
-            "error": "yt-dlp not installed — run: pip install yt-dlp"
+            "error": "yt-dlp could not be loaded (%s) by %s — fix that Python environment, e.g. pip install yt-dlp" % (_e, sys.executable)
         }))
         sys.exit(1)
 
@@ -217,6 +229,10 @@ def main():
         "outtmpl": out_template,
         "format": "bv*[height<=1080]+140/bv*[height<=1080]+ba/b[height<=1080]/b",
         "merge_output_format": "mp4",
+        # Polite by default so the browser stays fast while a VOD downloads: 4 parallel streams, about 1 MB/s each.
+        # DL_FAST=1 (for example overnight or when away) = 8 streams, no cap. DL_MB_PER_STREAM=2 raises the cap.
+        "concurrent_fragment_downloads": 8 if os.environ.get("DL_FAST") == "1" else 4,
+        **({} if os.environ.get("DL_FAST") == "1" else {"ratelimit": int(float(os.environ.get("DL_MB_PER_STREAM", "1")) * 1048576)}),
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,

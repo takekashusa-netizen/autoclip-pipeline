@@ -33,11 +33,21 @@ LOG_PATH = os.path.join(ROOT, "logs", "scheduler.log")
 sys.path.insert(0, os.path.join(ROOT, "lib"))
 
 
+_SKIPPED = set()   # one 'not connected' line per platform per run
+
+
 def log(msg):
     ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     line = f"[{ts}] scheduler: {msg}"
-    print(line, flush=True)
+    if sys.stdout.isatty():            # when launchd already sends stdout to the log, printing too wrote every line twice
+        print(line, flush=True)
     os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+    try:                               # keep the log small: past 5 MB, keep only the last 3000 lines
+        if os.path.getsize(LOG_PATH) > 5_000_000:
+            with open(LOG_PATH) as f: tail = f.readlines()[-3000:]
+            with open(LOG_PATH, "w") as f: f.writelines(tail)
+    except OSError:
+        pass
     with open(LOG_PATH, "a") as f:
         f.write(line + "\n")
 
@@ -264,7 +274,9 @@ def run_scheduler():
             entry["published_at"] = now.isoformat()
             log(f"  ✓ {msg}")
         elif "not connected" in msg.lower() or "pending" in msg.lower() or "oauth" in msg.lower():
-            log(f"  ⏸ skipped (platform not connected yet): {msg}")
+            if platform not in _SKIPPED:
+                _SKIPPED.add(platform)
+                log(f"  ⏸ {platform} posts skipped (platform not connected yet): {msg}")
         else:
             entry["status"] = "failed"
             entry["error_message"] = msg
