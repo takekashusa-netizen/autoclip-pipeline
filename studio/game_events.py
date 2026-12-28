@@ -210,6 +210,7 @@ def events_from_scan(sc, player=None):
     prof = PROFILES.get(game) or PROFILES["generic"]
     times, texts = sc["times"], sc["texts"]
     player = (player or sc.get("player") or "").upper()
+    names = [n.strip() for n in player.split(",") if n.strip()]
     raw = []  # (t, type, from_feed)
     for region, pat, etype, _ in prof["patterns"]:
         if region not in texts or pat is not None:
@@ -218,7 +219,7 @@ def events_from_scan(sc, player=None):
             from collections import Counter
             prev = Counter()
             for t, txt in zip(times, texts[region]):
-                now = Counter(l.strip() for l in txt.split("\n") if player in l.replace(" ", "") or player in l)
+                now = Counter(l.strip() for l in txt.split("\n") if any(n in l.replace(" ", "") or n in l for n in names))
                 # a line credited to the player that wasn't there last sample = a new kill
                 for _ in range(sum((now - prev).values())):
                     raw.append((t, "kill", True))

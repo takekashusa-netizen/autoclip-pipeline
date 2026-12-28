@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 ENV_FILE = os.path.expanduser("~/.takekash/engine.env")
-SITE = os.environ.get("TAKEKASH_SITE", "https://takekash.netlify.app")
+SITE = os.environ.get("TAKEKASH_SITE", "https://takekash.com")
 LABEL = "com.takekash.macworker"
 PLIST = os.path.expanduser(f"~/Library/LaunchAgents/{LABEL}.plist")
 LOG = os.path.expanduser("~/.takekash/macworker.log")

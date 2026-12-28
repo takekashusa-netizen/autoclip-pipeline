@@ -114,6 +114,11 @@ report_web_status() {
   [[ -n "${3:-}" ]] && dur_args=(--video-duration-sec "$3")
   [[ -n "$wjid" ]] && python3 "${PIPELINE_ROOT}/mac-integration/report_status.py" \
     --job-id "$wjid" --stage "$1" --stage-index "$2" --total-stages 8 "${dur_args[@]:-}" 2>/dev/null || true
+  # kashbots-report: tell the Admin Hub what the Clip Cutter is doing (background, never blocks or fails the run)
+  if [[ -x "${PIPELINE_ROOT}/lib/kashbot.sh" ]]; then
+    ( "${PIPELINE_ROOT}/lib/kashbot.sh" "Clip Cutter" "" working "${job}: $1" "stage: $1" >/dev/null 2>&1 & ) || true
+  fi
+  return 0
 }
 
 report_web_status "intake" 0
@@ -774,11 +779,15 @@ for line in "${clip_lines[@]}"; do
 
   # frame-accurate extraction (re-encode; -ss before -i would be fast but
   # can misalign on a GOP boundary and clip the wrong moment)
-  if ! run_with_timeout 120 ffmpeg -nostdin -y -i "$rough_cut_video" -ss "$start" -to "$end" \
+  # skip-bad-clips: seek close to the clip (fast), then cut exactly; one bad clip no longer ends the run
+  coarse="$(awk -v s="$start" 'BEGIN{c=s-15; if(c<0)c=0; printf "%.3f", c}')"
+  fine="$(awk -v s="$start" -v c="$coarse" 'BEGIN{printf "%.3f", s-c}')"
+  cdur="$(awk -v s="$start" -v e="$end" 'BEGIN{printf "%.3f", e-s}')"
+  if ! run_with_timeout 300 ffmpeg -nostdin -y -ss "$coarse" -i "$rough_cut_video" -ss "$fine" -t "$cdur" \
     -c:v libx264 -preset veryfast -c:a aac \
     "${sub_raw_dir}/source.mp4" -loglevel error; then
-    echo "clip extraction timed out or failed (120s) for ${subjob} — likely a corrupted region at ${start}s" >&2
-    exit 1
+    echo "clip extraction failed (300s) for ${subjob} at ${start}s: skipping this clip and carrying on" >&2
+    continue
   fi
   cp "${sub_raw_dir}/source.mp4" "${sub_rough_dir}/rough_cut.mp4"
 
@@ -839,3 +848,5 @@ else
 fi
 
 echo "== clip_pipeline done: check outputs/${job}__clip*.final.mp4 or outputs/${job}__montage*.final.mp4 =="
+# kashbots-report: finished
+if [[ -x "${PIPELINE_ROOT}/lib/kashbot.sh" ]]; then "${PIPELINE_ROOT}/lib/kashbot.sh" "Clip Cutter" "" idle "Finished ${job}, waiting for the next VOD" "finished ${job}" >/dev/null 2>&1 || true; fi

@@ -3,6 +3,7 @@ Drawn with PIL into a transparent PNG and laid over with ffmpeg's overlay filter
 drawtext). Placed top-left inside the platform safe zone (clear of TikTok/Reels/Shorts UI), scaled to the clip.
 """
 import os
+import shutil
 import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
@@ -31,6 +32,17 @@ def mark_png(width, height, text=TEXT):
     return im
 
 
+def write_clean_twin(clip, out):
+    """Keep a mark-free copy beside <job>.final.mp4 (<job>.clean.mp4) for API posting.
+    TikTok rejects apps that post watermarked video; lib/clean_export.py picks this copy up."""
+    if not out.endswith(".final.mp4"):
+        return None
+    twin = out[: -len(".final.mp4")] + ".clean.mp4"
+    if os.path.abspath(clip) != os.path.abspath(twin):
+        shutil.copyfile(clip, twin)
+    return twin
+
+
 def make(clip, out, text=TEXT):
     info = probe(clip)
     w, h = info["width"], info["height"]
@@ -43,6 +55,7 @@ def make(clip, out, text=TEXT):
         args = ["-i", clip, "-i", path, "-filter_complex", f"[0:v][1:v]overlay={x}:{y}:format=auto[v]", "-map", "[v]"]
         if info["has_audio"]:
             args += ["-map", "0:a", *AUDIO_ENC]
+        write_clean_twin(clip, out)          # first, so a marked final never exists without its twin
         ffmpeg(args + VIDEO_ENC, out)
     finally:
         os.remove(path)

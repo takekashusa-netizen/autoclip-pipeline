@@ -19,7 +19,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "lib"))
-SITE = os.environ.get("TAKEKASH_SITE", "https://takekash.netlify.app").rstrip("/")
+SITE = os.environ.get("TAKEKASH_SITE", "https://takekash.com").rstrip("/")
 LIVE = os.environ.get("SOCIAL_LIVE") == "1"
 
 

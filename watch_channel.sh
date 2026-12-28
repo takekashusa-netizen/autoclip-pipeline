@@ -96,7 +96,9 @@ for v in data.get('videos', []):
 
     if PIPELINE_WHISPER_MODEL="$model" "${clip_args[@]}" > "${ROOT}/logs/${job}.log" 2>&1; then
       log "watch_channel: clipped \"${title}\" — organizing output"
-      python3 "${ROOT}/lib/organize_output.py" "$job" --title "$title" || \
+      label="$(python3 "${ROOT}/lib/link_label.py" "$title" --url "$url")"
+      python3 "${ROOT}/lib/organize_output.py" "$job" --title "$title" --label "$label" && \
+        { [[ "${NO_YT:-0}" == "1" ]] || python3 "${ROOT}/lib/yt_loader.py" --max "${YT_MAX_PER_RUN:-5}" >> "${ROOT}/logs/${job}.log" 2>&1 || log "watch_channel: YouTube load stopped (see logs/${job}.log)"; } || \
         log "watch_channel: clip succeeded but organize step failed — check outputs/${job}__clip*.final.mp4 directly"
     else
       log "watch_channel: clip_pipeline.sh failed for ${vid} — check logs/${job}.log (will not retry automatically; fix and resume manually)"

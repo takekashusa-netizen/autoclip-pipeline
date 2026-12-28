@@ -2,11 +2,11 @@
   "https://kick.com/saucewalka102/videos/01a0c253-c140-7399-aec3-a434edc144ab": {
     "canonical_id": null,
     "duration_sec": null,
-    "error": "\u001b[0;31mERROR:\u001b[0m [kick:vod] 01a0c253-c140-7399-aec3-a434edc144ab: Unable to download JSON metadata: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)",
+    "error": "\u001b[0;31mERROR:\u001b[0m [kick:vod] 01a0c253-c140-7399-aec3-a434edc144ab: Unable to download JSON metadata: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>) | streamlink fallback: streamlink fallback also failed: [cli][info] Found matching plugin kick for URL https://kick.com/saucewalka102/videos/01a0c253-c140-7399-aec3-a434edc144ab\nerror: No playable streams found on this URL: https://kick.com/saucewalka102/videos/01a0c253-c140-7399-aec3-a434edc144ab",
     "extractor": "streamlink:kick",
     "job": "kick_test_01",
-    "resolved_at": "2026-09-24T04:25:57Z",
-    "status": "done",
+    "resolved_at": "2026-09-24T12:23:42Z",
+    "status": "error",
     "submitted_at": "2026-09-24T02:36:39Z",
     "title": ""
   },
@@ -27,5 +27,62 @@
     "status": "fetching",
     "submitted_at": "2026-09-15T06:05:10Z",
     "title": null
+  },
+  "https://www.twitch.tv/videos/2961290490": {
+    "canonical_id": "v2961290490",
+    "duration_sec": 14437,
+    "extractor": "TwitchVod",
+    "job": "nba2k_raquan",
+    "resolved_at": "2026-12-20T07:09:39Z",
+    "status": "done",
+    "submitted_at": "2026-12-20T07:09:39Z",
+    "title": "REC Gameplay"
+  },
+  "https://www.twitch.tv/videos/THEIR_VOD": {
+    "error": "ERROR: [twitch:stream] videos: videos does not exist",
+    "job": "free_theirname_76dd44",
+    "resolved_at": "2026-12-19T03:23:03Z",
+    "status": "error",
+    "submitted_at": "2026-12-19T03:23:03Z"
+  },
+  "https://www.youtube.com/watch": {
+    "canonical_id": "OX8nAaMrWYs",
+    "duration_sec": 6227,
+    "extractor": "Youtube",
+    "job": "gzsample1",
+    "resolved_at": "2026-10-21T21:49:01Z",
+    "status": "done",
+    "submitted_at": "2026-10-21T21:49:01Z",
+    "title": "Live with Restream"
+  },
+  "https://youtu.be/3DET22bE5Oc": {
+    "canonical_id": "3DET22bE5Oc",
+    "duration_sec": 4723,
+    "extractor": "Youtube",
+    "job": "interview3",
+    "resolved_at": "2026-10-04T01:28:52Z",
+    "status": "done",
+    "submitted_at": "2026-10-04T01:28:52Z",
+    "title": "MO3 Brother Co Gotti BREAKS SILENCE on Kewon White being Found GUILTY, Yella Beezy Trial & Rainwater"
+  },
+  "https://youtu.be/dNWkwrqAkcM": {
+    "canonical_id": "dNWkwrqAkcM",
+    "duration_sec": 5314,
+    "extractor": "Youtube",
+    "job": "interview4",
+    "resolved_at": "2026-10-05T03:52:13Z",
+    "status": "done",
+    "submitted_at": "2026-10-05T03:52:13Z",
+    "title": "The Marketing GENIUS: How To Build A Brand That Sells In The New Era Of AI (3 Laws Of Marketing)"
+  },
+  "https://youtu.be/n3WEbFkAaq8": {
+    "canonical_id": "n3WEbFkAaq8",
+    "duration_sec": 6394,
+    "extractor": "Youtube",
+    "job": "interview2",
+    "resolved_at": "2026-10-02T19:18:30Z",
+    "status": "done",
+    "submitted_at": "2026-10-02T19:18:30Z",
+    "title": "Kai Cenat Called Me Out...So I'm Addressing It."
   }
 }
