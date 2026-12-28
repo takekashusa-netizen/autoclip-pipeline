@@ -27,10 +27,10 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-SITE_PUBKEY_URL = os.environ.get("SITE_PUBKEY_URL", "https://takekash.netlify.app/api/pubkey")
-SITE_CALLBACK_URL = os.environ.get("SITE_CALLBACK_URL", "https://takekash.netlify.app/api/clip-job-done")
-SITE_QUEUE_URL = os.environ.get("SITE_QUEUE_URL", "https://takekash.netlify.app/api/engine-queue")
-SITE_PROGRESS_URL = os.environ.get("SITE_PROGRESS_URL", "https://takekash.netlify.app/api/engine-progress")
+SITE_PUBKEY_URL = os.environ.get("SITE_PUBKEY_URL", "https://takekash.com/api/pubkey")
+SITE_CALLBACK_URL = os.environ.get("SITE_CALLBACK_URL", "https://takekash.com/api/clip-job-done")
+SITE_QUEUE_URL = os.environ.get("SITE_QUEUE_URL", "https://takekash.com/api/engine-queue")
+SITE_PROGRESS_URL = os.environ.get("SITE_PROGRESS_URL", "https://takekash.com/api/engine-progress")
 TICKETS_FILE = os.path.join(ROOT, ".engine_tickets.json")
 JID_RE = re.compile(r"^[a-z0-9]{8,40}$")
 # Any filmed content, not just gaming: streams, presentations, meetings, sermons, webinars, interviews.

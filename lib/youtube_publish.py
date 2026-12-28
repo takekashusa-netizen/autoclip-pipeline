@@ -457,16 +457,20 @@ def main():
 
     if mode == "upload":
         video_path, title, description, tags_csv = sys.argv[2:6]
-        upload_video(video_path, title, description, tags_csv.split(","))
+        thumb = sys.argv[6] if len(sys.argv) > 6 else None
+        upload_video(video_path, title, description, tags_csv.split(","), thumbnail_path=thumb)
         return
 
     print(f"unknown mode: {mode}", file=sys.stderr)
     sys.exit(1)
 
 
-def upload_video(video_path, title, description, tags, privacy_status="private",
+def upload_video(video_path, title, description, tags, privacy_status=None,
                   srt_path=None, thumbnail_path=None):
-    """privacy_status defaults to 'private' — a deliberate safety default.
+    """privacy_status defaults to env YT_PRIVACY, else 'public' (owner decision 2026-12-17: unattended
+    posting, no per-clip approval; the legal-trouble hold in yt_loader.py is the one safety check kept).
+    Until Google audits the API project YouTube forces uploads private regardless.
+    Old note: it used to default to 'private' — a deliberate safety default.
     Auto-publishing PUBLIC videos with zero human review is a real, bad
     outcome; private lets a human review in YouTube Studio before it
     goes live. Raises (doesn't sys.exit) on failure — this needs to be
@@ -517,6 +521,7 @@ def upload_video(video_path, title, description, tags, privacy_status="private",
             pickle.dump(creds, f)
 
     youtube = build("youtube", "v3", credentials=creds)
+    privacy_status = privacy_status or os.environ.get("YT_PRIVACY", "public")
     body = {
         "snippet": {"title": title, "description": description, "tags": tags, "categoryId": "20"},  # 20 = Gaming
         "status": {"privacyStatus": privacy_status},  # real safety default — never auto-publish public without review
