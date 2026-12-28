@@ -52,3 +52,10 @@ data/crew_labels.jsonl
 
 # Generated gaming-trend data; not tracked
 gaming_trends.json
+
+# stray pip wheels
+*.whl
+_to_delete/
+
+# local upload token, never commit
+.clip_token
