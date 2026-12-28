@@ -23,7 +23,7 @@ def test_campaign_links_are_tagged_and_fit_platforms():
 def test_youtube_never_double_posts(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(post_ads, "POSTED", str(tmp_path / "p.json")); monkeypatch.setattr(post_ads, "HOME", str(tmp_path))
-    monkeypatch.setattr(post_ads, "site_link", lambda: "https://takekash.netlify.app/")
+    monkeypatch.setattr(post_ads, "site_link", lambda: "https://takekash.com/")
     monkeypatch.setattr(post_ads, "fetch", lambda base, name: "/x/" + name)
     monkeypatch.setattr(post_ads, "preflight", lambda: None)
     import types
@@ -32,7 +32,7 @@ def test_youtube_never_double_posts(tmp_path, monkeypatch):
     camp = json.load(open(os.path.join(ROOT, "campaigns", "launch_2026-11.json")))
     post_ads.youtube(camp, {"takekash-launch"}, public=False)
     post_ads.youtube(camp, {"takekash-launch"}, public=True)
-    assert len(calls) == 1 and calls[0][2] == "unlisted" and "takekash.netlify.app/?ref=yt" in calls[0][1]
+    assert len(calls) == 1 and calls[0][2] == "unlisted" and "takekash.com/?ref=yt" in calls[0][1]
 
 
 def test_preflight_explains_missing_youtube_login(tmp_path, monkeypatch):
