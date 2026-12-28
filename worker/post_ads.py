@@ -48,7 +48,7 @@ def site_link():
                 return "https://takekash.com/"
     except Exception:
         pass
-    return "https://takekash.netlify.app/"
+    return "https://takekash.com/"
 
 
 def fill(text, link):
