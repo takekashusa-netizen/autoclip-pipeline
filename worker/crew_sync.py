@@ -20,7 +20,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-SITE = os.environ.get("TAKEKASH_SITE", "https://takekash.netlify.app")
+SITE = os.environ.get("TAKEKASH_SITE", "https://takekash.com")
 STATE = os.path.join(os.path.expanduser("~"), ".takekash", "crew_sync.json")
 
 
