@@ -23,6 +23,21 @@ from url_index import record_resolved, record_error
 COOKIE_BROWSER = os.environ.get("PIPELINE_COOKIE_BROWSER", "chrome")
 
 
+def cookie_opts(browser=None):
+    """Browser sign-in for yt-dlp, only where that browser really has one. A cloud runner has no Chrome profile, and
+    yt-dlp refuses to start at all when told to read a missing one: that failed every cloud customer job until Jan 2027."""
+    browser = COOKIE_BROWSER if browser is None else browser
+    if not browser:
+        return {}
+    try:
+        from yt_dlp.cookies import extract_cookies_from_browser
+        extract_cookies_from_browser(browser)
+    except Exception as e:
+        print(f"no {browser} sign-in on this machine ({type(e).__name__}); downloading without it", file=sys.stderr)
+        return {}
+    return {"cookiesfrombrowser": (browser,)}
+
+
 def _is_kick_url(url):
     try:
         host = urlparse(url).netloc.lower()
@@ -236,9 +251,7 @@ def main():
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
-        "cookiesfrombrowser": (COOKIE_BROWSER,),  # needed — YouTube's bot-check
-                                             # otherwise serves broken/empty
-                                             # audio streams instead of erroring
+        **cookie_opts(),  # needed on the Mac: YouTube's bot-check otherwise serves broken/empty audio
         "remote_components": ["ejs:github"],  # top-level option, not per-extractor
         # completed livestream VODs download fine as-is; a still-live stream
         # gets captured from the current point forward unless the extractor

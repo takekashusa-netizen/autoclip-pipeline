@@ -77,6 +77,8 @@ jobs:
           SITE_CALLBACK_URL: ${{ vars.SITE_URL || 'https://takekash.netlify.app' }}/api/clip-job-done
           SITE_PROGRESS_URL: ${{ vars.SITE_URL || 'https://takekash.netlify.app' }}/api/engine-progress
           PIPELINE_WHISPER_MODEL: small
+          PIPELINE_COOKIE_BROWSER: ""   # no browser on a cloud runner
+          DL_FAST: "1"                  # nobody is browsing here, so download at full speed
           CUSTOMER_FORMAT: short-tiktok-raw
           CUSTOMER_CLIP_LENGTH: "45"
           CUSTOMER_ENGINE: ${{ vars.CUSTOMER_ENGINE || 'classic' }}

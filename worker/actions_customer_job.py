@@ -191,6 +191,7 @@ def run_ticket(body):
         url = s3.generate_presigned_url("get_object", Params={"Bucket": os.environ["BUCKET_NAME"], "Key": upload_key}, ExpiresIn=6 * 3600)
         print(f"::add-mask::{url}", flush=True)
     key = f"clips/{jid}.zip"
+    reason = ""
     if already_done(s3, key):
         log("already uploaded (re-run); re-sending callback")
         delivered = int(s3.head_object(Bucket=os.environ["BUCKET_NAME"], Key=key).get("Metadata", {}).get("clips", "0"))
@@ -220,6 +221,10 @@ def run_ticket(body):
             tagged = sum(free_tag.stamp(f) for f in files)
             log(f"free tag on {tagged}/{len(files)} clip(s)")
         delivered = len(files)
+        if not files:
+            got = os.path.exists(os.path.join(M.PROJECTS, name, "raw", "source.mp4"))
+            log("no clips: the video downloaded but clipping failed" if got else "no clips: the download failed")
+            reason = why_failed(M, name)
         progress(cbk, jid, "clipped" if files else "note", f"{delivered} clip(s)" if files else "pipeline produced no clips")
         if files:
             zpath = os.path.join(ROOT, f"{jid}.zip")
@@ -239,6 +244,8 @@ def run_ticket(body):
             progress(cbk, jid, "uploaded")
 
     payload = {"v": 1, "jid": jid, "status": "done" if delivered else "failed", "delivered": delivered, "iat": int(time.time())}
+    if reason:
+        payload["reason"] = reason
     if delivered:
         payload["download"] = s3.generate_presigned_url("get_object", Params={"Bucket": os.environ["BUCKET_NAME"], "Key": key},
                                                         ExpiresIn=DOWNLOAD_TTL)
@@ -270,6 +277,16 @@ def crew_clips(M, name, url, want, step):
     orchestrator.approve(name, only=ids)
     step("planned", f"{len(ids)} clip(s) picked by the crew")
     return orchestrator.render(name)["rendered"]
+
+
+def why_failed(M, name):
+    """The pipeline's own error, for the signed callback only (the owner's email). Never print it: logs are public."""
+    try:
+        err = json.load(open(os.path.join(M.PROJECTS, name, "job.json"))).get("error")
+    except Exception:
+        return ""
+    lines = [x.strip() for x in str(err or "").splitlines() if x.strip(" ^~|")]
+    return " | ".join(lines[-3:])[-400:]
 
 
 def progress(cbk_b64, jid, step, detail=""):
