@@ -32,7 +32,8 @@ def burn(final, script_path):
                         "-movflags", "+faststart", out], check=True, timeout=900)
         os.replace(out, final)
         return True
-    except Exception:
+    except Exception as e:
+        print(f"[captions] not added: {type(e).__name__}", flush=True)   # no clip text here: customer logs are public
         return False
     finally:
         for p in (srt, out):
