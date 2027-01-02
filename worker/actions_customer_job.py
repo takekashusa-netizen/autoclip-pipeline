@@ -175,6 +175,34 @@ def poll():
             fh.write(f"count={len(tickets)}\n")
 
 
+def make_clips(M, t, name, url, step):
+    """Everything between "here is a link" and "here are the finished files". Shared with worker/selftest.py."""
+    clips = t["clips"]
+    files = []
+    os.environ.update(NO_WATERMARK="1", STUDIO_NO_MARK="1", CLIP_SELECT_FILL="1", CLIP_SELECT_MAX_SEC="60")   # paid clips are clean; free ones get free_tag below
+    ct, engine = content_type_for(t), os.environ.get("CUSTOMER_ENGINE", "auto")
+    if engine == "crew" or (engine == "auto" and ct != "gaming"):   # talks: cuts on sentences, follows the speaker
+        try:
+            files = full_set(crew_clips(M, name, url, clips, step), clips)
+        except Exception as e:
+            log(f"crew engine fell back to classic: {type(e).__name__}")
+            files = []
+    if not files:
+        try:
+            M._background_clip_run_from_url(name, url, os.environ.get("CUSTOMER_FORMAT", "customer-clip"),
+                                            int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, True, content_type_for(t),
+                                            ("--auto-approve", "--bonus-clips", "0"))   # nobody is here to approve step 4; a business clip's review happens after
+            if os.path.exists(os.path.join(M.PROJECTS, name, "raw", "source.mp4")):
+                step("downloaded")
+            files = M._clip_outputs(name)
+            from worker import customer_captions
+            log(f"captions on {customer_captions.burn_all(files, M.PROJECTS)}/{len(files)} clip(s)")
+        except Exception as e:
+            log(f"pipeline crashed: {type(e).__name__}")
+            files = []
+    return files
+
+
 def run_ticket(body):
     try:
         t = verify_ticket(body)
@@ -199,28 +227,7 @@ def run_ticket(body):
         from web import main as M
         name = f"cust_{jid}"
         progress(cbk, jid, "started", f"run {os.environ.get('GITHUB_RUN_ID', '?')}")
-        files = []
-        os.environ.update(NO_WATERMARK="1", STUDIO_NO_MARK="1")   # paid clips are clean; free ones get free_tag below
-        ct, engine = content_type_for(t), os.environ.get("CUSTOMER_ENGINE", "auto")
-        if engine == "crew" or (engine == "auto" and ct != "gaming"):   # talks: cuts on sentences, follows the speaker
-            try:
-                files = full_set(crew_clips(M, name, url, clips, lambda step, d="": progress(cbk, jid, step, d)), clips)
-            except Exception as e:
-                log(f"crew engine fell back to classic: {type(e).__name__}")
-                files = []
-        if not files:
-            try:
-                M._background_clip_run_from_url(name, url, os.environ.get("CUSTOMER_FORMAT", "customer-clip"),
-                                                int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, True, content_type_for(t),
-                                                ("--auto-approve", "--bonus-clips", "0"))   # nobody is here to approve step 4; a business clip's review happens after
-                if os.path.exists(os.path.join(M.PROJECTS, name, "raw", "source.mp4")):
-                    progress(cbk, jid, "downloaded")
-                files = M._clip_outputs(name)
-                from worker import customer_captions
-                log(f"captions on {customer_captions.burn_all(files, M.PROJECTS)}/{len(files)} clip(s)")
-            except Exception as e:
-                log(f"pipeline crashed: {type(e).__name__}")
-                files = []
+        files = make_clips(M, t, name, url, lambda step, d="": progress(cbk, jid, step, d))
         if files and t.get("wm"):                       # free-trial job: tag clips so every repost advertises takekash.com
             from worker import free_tag
             tagged = sum(free_tag.stamp(f) for f in files)

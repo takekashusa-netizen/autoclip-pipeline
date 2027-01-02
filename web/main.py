@@ -261,7 +261,7 @@ def _background_clip_run_from_url(job: str, url: str, fmt: str, clip_length: int
         result = _run(args + list(extra))
         if result.returncode != 0:
             _jobstate("set", job, "error",
-                      json.dumps(result.stderr[-2000:] or result.stdout[-2000:]))
+                      json.dumps(result.stderr[-1500:] + "\n" + result.stdout[-400:]))
         else:
             _jobstate("set", job, "error", "null")
     finally:

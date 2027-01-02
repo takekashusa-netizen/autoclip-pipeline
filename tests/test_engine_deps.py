@@ -81,3 +81,22 @@ def test_captions_burn_onto_a_clip(tmp_path):
     assert customer_captions.burn(clip, script) is False          # no words: left alone
     json.dump({"kept_segments": [{"words": [{"start": 0.1, "end": 1.8, "word": " hello"}]}]}, open(script, "w"))
     assert customer_captions.burn(clip, script) is True and os.path.getsize(clip) > before
+
+
+def test_a_quiet_video_still_gets_every_clip_asked_for(tmp_path):
+    import json
+    sel = os.path.join(ROOT, "skills", "clip-select", "clip_select.py")
+    script, out, aud = (str(tmp_path / n) for n in ("s.json", "o.json", "a.json"))
+    json.dump({"transients": []}, open(aud, "w"))
+    def run(kept, dur, fill="1"):
+        json.dump({"transcription_available": True, "source_duration_sec": dur, "kept_segments": kept}, open(script, "w"))
+        env = {**os.environ, "CLIP_SELECT_FILL": fill, "CLIP_SELECT_MAX_SEC": "60"}
+        r = subprocess.run([sys.executable, sel, script, "45", "3", out, "0", "", aud], capture_output=True, text=True, env=env)
+        assert r.returncode == 0, r.stderr
+        return json.load(open(out))["clips"]
+    talk = [{"start": 600 + i * 5, "end": 604 + i * 5, "text": "so the next step is the form"} for i in range(9)]
+    clips = run(talk, 1140)
+    assert len(clips) == 3 and all(8 <= c["end"] - c["start"] <= 60 for c in clips)
+    assert any(c["start"] < 645 and c["end"] > 600 for c in clips)                       # the talking part is in there
+    assert all(a["end"] <= b["start"] for a, b in zip(clips, clips[1:]))
+    assert len(run([], 1140)) == 3 and len(run([], 30)) == 1 and run([], 1140, fill="0") == []
