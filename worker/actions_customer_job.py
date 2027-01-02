@@ -200,19 +200,24 @@ def run_ticket(body):
         name = f"cust_{jid}"
         progress(cbk, jid, "started", f"run {os.environ.get('GITHUB_RUN_ID', '?')}")
         files = []
-        if os.environ.get("CUSTOMER_ENGINE", "classic") == "crew":
+        os.environ.update(NO_WATERMARK="1", STUDIO_NO_MARK="1")   # paid clips are clean; free ones get free_tag below
+        ct, engine = content_type_for(t), os.environ.get("CUSTOMER_ENGINE", "auto")
+        if engine == "crew" or (engine == "auto" and ct != "gaming"):   # talks: cuts on sentences, follows the speaker
             try:
-                files = crew_clips(M, name, url, clips, lambda step, d="": progress(cbk, jid, step, d))
+                files = full_set(crew_clips(M, name, url, clips, lambda step, d="": progress(cbk, jid, step, d)), clips)
             except Exception as e:
                 log(f"crew engine fell back to classic: {type(e).__name__}")
                 files = []
         if not files:
             try:
-                M._background_clip_run_from_url(name, url, os.environ.get("CUSTOMER_FORMAT", "short-tiktok-raw"),
-                                                int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, False, content_type_for(t))
+                M._background_clip_run_from_url(name, url, os.environ.get("CUSTOMER_FORMAT", "customer-clip"),
+                                                int(os.environ.get("CUSTOMER_CLIP_LENGTH", "45")), clips, True, content_type_for(t),
+                                                ("--auto-approve", "--bonus-clips", "0"))   # nobody is here to approve step 4; a business clip's review happens after
                 if os.path.exists(os.path.join(M.PROJECTS, name, "raw", "source.mp4")):
                     progress(cbk, jid, "downloaded")
                 files = M._clip_outputs(name)
+                from worker import customer_captions
+                log(f"captions on {customer_captions.burn_all(files, M.PROJECTS)}/{len(files)} clip(s)")
             except Exception as e:
                 log(f"pipeline crashed: {type(e).__name__}")
                 files = []
@@ -277,6 +282,13 @@ def crew_clips(M, name, url, want, step):
     orchestrator.approve(name, only=ids)
     step("planned", f"{len(ids)} clip(s) picked by the crew")
     return orchestrator.render(name)["rendered"]
+
+
+def full_set(files, want, lo=8, hi=90):
+    """The crew's clips only when it made every clip asked for at a postable length; [] sends the job to the classic engine."""
+    from studio.common import probe
+    ok = [f for f in files if lo <= probe(f)["duration"] <= hi]
+    return ok if len(ok) >= want else []
 
 
 def why_failed(M, name):

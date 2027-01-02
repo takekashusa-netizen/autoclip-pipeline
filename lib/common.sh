@@ -39,7 +39,11 @@ export -f job_dir job_raw_dir job_work_dir job_render_dir
 # Find the raw source file for a job (first file in projects/<job>/raw/).
 job_raw_file() {
   local job="$1"
-  find -L "$(job_raw_dir "$job")" -maxdepth 1 -type f ! -name '.gitkeep' 2>/dev/null | head -n1 || true
+  local dir; dir="$(job_raw_dir "$job")"
+  if [[ -s "${dir}/source.mp4" ]]; then echo "${dir}/source.mp4"; return 0; fi
+  # Never the downloader's own notes or half files: on Linux "find" listed source_url.json first, and the
+  # pipeline tried to clip that instead of the video.
+  find -L "$dir" -maxdepth 1 -type f ! -name '.*' ! -name '*.json' ! -name '*.part*' ! -name '*.ytdl' ! -name '*.txt' ! -name '*.vtt' ! -name '*.srt' 2>/dev/null | sort | head -n1 || true
 }
 export -f job_raw_file
 

@@ -104,6 +104,7 @@ fi
 [[ "$studio_game" == "none" ]] && studio_game=""
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/common.sh"
+export PIPELINE_KEEP_TIMELINE=1   # clip times and footage must share one clock
 
 report_web_status() {
   local wjid="${WEB_JOB_ID:-}"
@@ -220,7 +221,7 @@ import sys, json
 sys.path.insert(0, '${PIPELINE_ROOT}/skills/rough-cut')
 from cut_engine import render_cut
 script = json.load(open('${script_path}'))
-kept = script.get('kept_segments', [])
+kept = []   # whole timeline: see PIPELINE_KEEP_TIMELINE
 render_cut('${raw_source}', kept, '${rough_cut_video}', '$(job_work_dir "$job")/rough-cut')
 print('regenerated')
 " 2>&1)" || { echo "rough-cut: regeneration failed: ${regen_result}" >&2; exit 1; }
@@ -801,7 +802,9 @@ segs = []
 for s in script.get('kept_segments', []):
     if s['end'] <= start or s['start'] >= end:
         continue
-    segs.append({'start': max(0, s['start']-start), 'end': min(end-start, s['end']-start), 'text': s['text']})
+    segs.append({'start': max(0, s['start']-start), 'end': min(end-start, s['end']-start), 'text': s['text'],
+                 'words': [{'start': w['start']-start, 'end': w['end']-start, 'word': w['word']}
+                           for w in s.get('words') or [] if w['start'] >= start and w['end'] <= end]})
 out = {
     'job': '${subjob}', 'transcription_available': True,
     'source_duration_sec': end - start,

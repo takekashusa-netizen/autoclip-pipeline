@@ -24,7 +24,9 @@ reframe="$(format_get "$format" graphics.reframe)"
 # 'interview'/'split' requests dual-speaker split-screen when two-face
 # data is actually available (falls back to normal crop if it isn't —
 # see the two-speaker check below).
-if [[ "${CONTENT_TYPE:-}" == "gaming" ]]; then
+if [[ "$reframe" == "blur" ]]; then
+  :   # customer clips keep their own framing for every kind of video
+elif [[ "${CONTENT_TYPE:-}" == "gaming" ]]; then
   reframe="letterbox"
 elif [[ "${CONTENT_TYPE:-}" == "interview" || "${CONTENT_TYPE:-}" == "split" ]]; then
   reframe="split"
