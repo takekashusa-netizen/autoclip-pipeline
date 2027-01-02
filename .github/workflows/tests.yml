@@ -1,6 +1,21 @@
 name: tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "41 11 * * *"     # daily: a new release of a library can break the clip engine with no change here
 jobs:
+  engine:
+    # Installs exactly what the cloud engine installs, then runs its two first steps: load the downloader, read audio.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - run: pip install -q -r web/requirements.txt -r worker/requirements.txt numpy opencv-python-headless pillow anthropic faster-whisper cryptography boto3 pytest
+      - run: python -m pytest tests/test_engine_deps.py -q
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15          # whole-job hang guard; per-test guard lives in tests/conftest.py
