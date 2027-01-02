@@ -36,7 +36,7 @@ PRIORITY = {"clip_call": 5, "impact": 4, "action": 3, "highlight": 3, "trash_tal
 # CLI, normally 30s) is still used as the FLOOR for a short/isolated beat
 # (padded up so it isn't a jarring few-second clip) but no longer caps a
 # real, sustained fight — only this ceiling does.
-MAX_ENGAGEMENT_SEC = 180.0  # ~3 minutes
+MAX_ENGAGEMENT_SEC = float(os.environ.get("CLIP_SELECT_MAX_SEC") or 180)  # ~3 minutes; customer clips cap at 60 s
 
 # Below this, a clip isn't worth publishing on its own — a single stray
 # loud blip with nothing to back it up. Raised 2026-09-17 per the user:
@@ -44,6 +44,35 @@ MAX_ENGAGEMENT_SEC = 180.0  # ~3 minutes
 # clip count with marginal ones. A video with no engagement above this
 # bar simply yields fewer clips (or none) rather than forcing weak picks.
 QUALITY_FLOOR = 40
+
+
+def fill_windows(picked, count, below_floor, kept, duration, length, visual_analysis, audio_analysis):
+    """Customer jobs (CLIP_SELECT_FILL=1): someone is waiting for `count` clips, so the quality bar orders the video instead
+    of emptying it. First the best moments under the bar, then the windows with the most talk, sound and motion.
+    Menus and loading screens are still skipped while there is anything else."""
+    length = min(length, duration)
+    free = lambda a, b: not any(a < p["end"] and b > p["start"] for p in picked)
+    for c in sorted(below_floor, key=lambda c: -c["engagement_score"]):
+        if len(picked) < count and free(c["start"], c["end"]):
+            picked.append(c)
+    trans = (audio_analysis or {}).get("transients", [])
+    grid = []
+    t = 0.0
+    while t + length <= duration + 0.01:
+        a, b = round(t, 2), round(min(duration, t + length), 2)
+        said = [s for s in kept if s["end"] > a and s["start"] < b]
+        talk = sum(min(b, s["end"]) - max(a, s["start"]) for s in said) / max(length, 1)
+        loud = sum(x["energy"] for x in trans if a <= x["time"] < b)
+        grid.append({"start": a, "end": b, "talk": talk, "loud": loud, "move": motion_elevation(a, b, visual_analysis),
+                     "text": " ".join(s["text"] for s in said), "menu": is_mostly_loading_screen(a, b, visual_analysis)})
+        t += max(1.0, length / 3)
+    top = max((g["loud"] for g in grid), default=0) or 1
+    for g in sorted(grid, key=lambda g: (g["menu"], -(g["talk"] + g["loud"] / top + min(2, g["move"]) / 2))):
+        if len(picked) >= count:
+            break
+        if free(g["start"], g["end"]):
+            picked.append({"start": g["start"], "end": g["end"], "score": 0, "engagement_score": 0, "text": g["text"]})
+    return sorted(picked, key=lambda c: c["start"])
 
 
 def score(tags):
@@ -560,9 +589,12 @@ def main():
                 c["engagement_score"] = min(100, c["engagement_score"] + b)
                 c["signal_bonus"], c["signal_reasons"] = b, why[:3]
                 c["score"] = max(c["score"], HIGHLIGHT_SCORE) if b >= 15 else c["score"]
+    below = [c for c in candidates if c["engagement_score"] < QUALITY_FLOOR]
     candidates = [c for c in candidates if c["engagement_score"] >= QUALITY_FLOOR]
 
     picked = pick_non_overlapping(candidates, clip_count, bonus_cap)
+    if os.environ.get("CLIP_SELECT_FILL") == "1" and len(picked) < clip_count and duration > 0:
+        picked = fill_windows(picked, clip_count, below, kept, duration, clip_length, visual_analysis, audio_analysis)
 
     clips = [
         {"id": f"clip{i+1:02d}", "start": c["start"], "end": c["end"],
