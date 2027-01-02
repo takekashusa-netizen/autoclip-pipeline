@@ -218,6 +218,8 @@ def clip(vid, start, end, url=None):
     summary["clips"] = len(files)
     if p.returncode != 0 and not files:
         _fail(summary, f"clip pipeline exit {p.returncode}: {(p.stderr or '').strip()[-400:]}")
+    if not files:      # not "ok": that would mark this hour as finished and it would never be clipped
+        _fail(summary, "clips are waiting for a manual OK, so none were made (add --auto-approve above to let this job finish and post them)")
     summary["status"] = "ok"
     # keep titles/captions next to each clip if the pipeline wrote them
     for f in os.listdir(OUTPUTS):

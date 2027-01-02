@@ -79,8 +79,8 @@ jobs:
           PIPELINE_WHISPER_MODEL: small
           PIPELINE_COOKIE_BROWSER: ""   # no browser on a cloud runner
           DL_FAST: "1"                  # nobody is browsing here, so download at full speed
-          CUSTOMER_FORMAT: short-tiktok-raw
+          CUSTOMER_FORMAT: customer-clip
           CUSTOMER_CLIP_LENGTH: "45"
-          CUSTOMER_ENGINE: ${{ vars.CUSTOMER_ENGINE || 'classic' }}
+          CUSTOMER_ENGINE: ${{ vars.CUSTOMER_ENGINE || 'auto' }}
           STUDIO_PLAYER: ""   # customers' kill-feed names aren't known; banners (wins, wipes, knocks) still count
         run: python worker/actions_customer_job.py

@@ -1987,3 +1987,10 @@ Status: 3 fixes now pending commit approval together — kick.com streamlink
 fallback (`lib/fetch_url.py`), go.sh's silent-launch-failure bug (`go.sh`), and
 this preflight.py false-requirement fix. All backed up before patching, all
 syntax-verified. None yet run end-to-end successfully on this Mac.
+
+## Jan 2, 2027: cloud customer engine fixed end to end
+- Six faults, each hiding the next: the downloader demanded a Chrome profile; av 18+ broke faster-whisper; the source picker chose source_url.json; the lock was deleted twice; every clip paused for a manual OK; clips were cut from a shortened file using full-length times.
+- Customer clips now use formats/customer-clip.json: middle 4:3 of the picture over a blurred copy, three-word captions, no TakeKash logo (free-trial clips still get the takekash.com tag).
+- Engine "auto": talks go to the crew engine first (follows the speaker); gaming, or a crew result that is short or too long, goes to the classic engine.
+- A failed job's reason goes in the signed callback to the owner's email, never the public log.
+- Guard: tests/test_engine_deps.py runs daily with the engine's own packages.

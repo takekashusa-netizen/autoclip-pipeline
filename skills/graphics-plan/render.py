@@ -128,6 +128,14 @@ def build_filter(width, height, beats, style, reframe="crop"):
             f"scale=w={width}:h={height}:force_original_aspect_ratio=decrease",
             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=black",
         ]
+    elif reframe == "blur":
+        # Customer clips: the middle 4:3 of the picture, large, over a blurred copy of itself. No black bars.
+        filters = [
+            f"split[a][b];[a]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},boxblur=30:2,eq=brightness=-0.12[bg];"
+            f"[b]crop='min(iw,ih*4/3)':ih,scale={width}:{height}:force_original_aspect_ratio=decrease:force_divisible_by=2[fg];"
+            f"[bg][fg]overlay=(W-w)/2:(H-h)/2",
+            "setsar=1",
+        ]
     else:
         # center-crop to target aspect, then scale — default for podcast/IRL
         # where the subject is usually centered and cropping the sides is fine

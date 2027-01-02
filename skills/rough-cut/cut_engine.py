@@ -567,7 +567,10 @@ def main():
     kept, cut = build_edl(segments)
 
     progress_mod.report(job, "rendering_cut", None, f"rendering {len(kept)} kept segments")
-    render_cut(raw_video, kept if transcription_available else [], os.path.join(out_dir, "rough_cut.mp4"), work_dir, job=job)
+    # Clip jobs keep the whole timeline. Cutting the gaps out made this file shorter than the source while every
+    # clip time still came from the source, so clips landed on the wrong moment and captions drifted.
+    keep_all = os.environ.get("PIPELINE_KEEP_TIMELINE") == "1"
+    render_cut(raw_video, kept if transcription_available and not keep_all else [], os.path.join(out_dir, "rough_cut.mp4"), work_dir, job=job)
 
     script_text = " ".join(s["text"] for s in kept if s["text"]).strip()
     script = {

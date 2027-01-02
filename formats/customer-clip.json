@@ -1,0 +1,23 @@
+{
+  "format": "customer-clip",
+  "fmt": {
+    "aspect": "9:16",
+    "resolution": [
+      1080,
+      1920
+    ]
+  },
+  "graphics": {
+    "style": "raw",
+    "preset": "tiktok-raw-style",
+    "reframe": "blur"
+  },
+  "captions": {
+    "enabled": false,
+    "position": "low, under face",
+    "locked": false,
+    "preset": "captions-style"
+  },
+  "thumbnail": "skip",
+  "content_type": "podcast"
+}

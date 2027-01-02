@@ -111,6 +111,15 @@ def _job_status(job: str):
         return json.load(f)
 
 
+def _unlock(path):
+    """clip_pipeline.sh and run_pipeline.sh clean up the same lock when they exit, so it may already be gone.
+    Without this, every finished cloud job ended in FileNotFoundError and its clips were thrown away."""
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+
+
 def _background_run(job: str, fmt: str, skip_music: bool, content_type: str = ""):
     lock_path = os.path.join(PROJECTS, job, ".lock")
     if os.path.exists(lock_path):
@@ -130,7 +139,7 @@ def _background_run(job: str, fmt: str, skip_music: bool, content_type: str = ""
         else:
             _jobstate("set", job, "error", "null")
     finally:
-        os.remove(lock_path)
+        _unlock(lock_path)
 
 
 def _background_clip_run(job: str, fmt: str, clip_length: int, clip_count: int,
@@ -154,7 +163,7 @@ def _background_clip_run(job: str, fmt: str, clip_length: int, clip_count: int,
         else:
             _jobstate("set", job, "error", "null")
     finally:
-        os.remove(lock_path)
+        _unlock(lock_path)
 
 
 @app.get("/")
@@ -222,11 +231,11 @@ def _background_run_from_url(job: str, url: str, fmt: str, skip_music: bool, con
         else:
             _jobstate("set", job, "error", "null")
     finally:
-        os.remove(lock_path)
+        _unlock(lock_path)
 
 
 def _background_clip_run_from_url(job: str, url: str, fmt: str, clip_length: int, clip_count: int,
-                                    skip_music: bool, content_type: str = ""):
+                                    skip_music: bool, content_type: str = "", extra=()):
     lock_path = os.path.join(PROJECTS, job, ".lock")
     if os.path.exists(lock_path):
         return
@@ -249,14 +258,14 @@ def _background_clip_run_from_url(job: str, url: str, fmt: str, clip_length: int
             args.append("--skip-music")
         if content_type:
             args += ["--content-type", content_type]
-        result = _run(args)
+        result = _run(args + list(extra))
         if result.returncode != 0:
             _jobstate("set", job, "error",
                       json.dumps(result.stderr[-2000:] or result.stdout[-2000:]))
         else:
             _jobstate("set", job, "error", "null")
     finally:
-        os.remove(lock_path)
+        _unlock(lock_path)
 
 
 @app.post("/api/jobs-url")
